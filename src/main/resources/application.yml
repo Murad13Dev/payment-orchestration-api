@@ -64,6 +64,8 @@ app:
     master-key: ${ENCRYPTION_MASTER_KEY:bXktZGV2LW1hc3Rlci1rZXktMzItYnl0ZXMh}
   checkout:
     base-url: ${CHECKOUT_BASE_URL:http://localhost:8080/api}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:[*]}
   provider:
     environment: ${PROVIDER_ENVIRONMENT:SANDBOX}
   storage:
