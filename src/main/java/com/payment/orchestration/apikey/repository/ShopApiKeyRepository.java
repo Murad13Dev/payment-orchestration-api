@@ -36,4 +36,11 @@ public interface ShopApiKeyRepository extends JpaRepository<ShopApiKey, UUID> {
                                               Pageable pageable);
 
     Optional<ShopApiKey> findBySecretHash(String secretHash);
+
+    @Query("""
+            SELECT k FROM ShopApiKey k
+            JOIN FETCH k.shop s
+            WHERE k.publicKey = :publicKey
+            """)
+    Optional<ShopApiKey> findByPublicKeyWithShop(@Param("publicKey") String publicKey);
 }

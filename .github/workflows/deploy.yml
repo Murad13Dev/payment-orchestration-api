@@ -1,0 +1,53 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: choice
+        options: [ staging, production ]
+      image_tag:
+        description: "Docker image tag to deploy (leave empty for latest)"
+        required: false
+        default: "latest"
+
+jobs:
+  deploy:
+    name: Deploy to ${{ github.event.inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate — block non-main deploys to production
+        if: github.event.inputs.environment == 'production' && github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Production deploys are only allowed from the main branch."
+          exit 1
+
+      - name: Set image tag
+        id: tag
+        run: |
+          TAG="${{ github.event.inputs.image_tag }}"
+          if [ -z "$TAG" ] || [ "$TAG" = "latest" ]; then
+            TAG="main-$(git rev-parse --short HEAD)"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy
+        env:
+          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+          # Secrets must be configured per environment in GitHub repository settings:
+          # DB_HOST, DB_PASSWORD, JWT_SECRET, ENCRYPTION_MASTER_KEY, ...
+        run: |
+          echo "Deploying ghcr.io/${{ github.repository }}:${IMAGE_TAG} to ${ENVIRONMENT}"
+          # Replace this step with your actual deploy command, e.g.:
+          #   docker compose pull && docker compose up -d
+          #   kubectl set image deployment/api api=ghcr.io/...
+          #   ssh user@host "docker pull ... && docker restart ..."
+          echo "Deploy step: configure for your infrastructure."

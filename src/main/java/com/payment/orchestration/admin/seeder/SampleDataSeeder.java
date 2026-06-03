@@ -81,8 +81,8 @@ public class SampleDataSeeder implements ApplicationRunner {
         Merchant globalshop = createMerchant("GlobalShop", "GlobalShop AG","DE", "pay@globalshop.de",   "https://globalshop.de","5999");
 
         // ── Providers ─────────────────────────────────────────────────────────
-        Provider stripe = createProvider("Stripe Payments", "Stripe Inc",  "US", "api@stripe.com",  ProviderType.PSP,  "Stripe");
-        Provider adyen  = createProvider("Adyen BV",        "Adyen BV",    "NL", "api@adyen.com",   ProviderType.PSP,  "Adyen");
+        Provider stripe = createProvider("Stripe Payments", "Stripe Inc",  "US", "api@stripe.com",  ProviderType.PSP,  "Stripe", "MOCK");
+        Provider adyen  = createProvider("Adyen BV",        "Adyen BV",    "NL", "api@adyen.com",   ProviderType.PSP,  "Adyen",  "MOCK");
 
         // ── PSP Terminals ─────────────────────────────────────────────────────
         PspTerminal stripeUSD = createTerminal(stripe, "Stripe USD Terminal",
@@ -140,7 +140,7 @@ public class SampleDataSeeder implements ApplicationRunner {
     }
 
     private Provider createProvider(String name, String registryName, String country,
-                                    String email, ProviderType type, String brand) {
+                                    String email, ProviderType type, String brand, String code) {
         BusinessEntity be = businessEntityRepository.save(BusinessEntity.builder()
                 .entityType(EntityType.PROVIDER)
                 .name(name)
@@ -155,6 +155,7 @@ public class SampleDataSeeder implements ApplicationRunner {
                 .businessEntity(be)
                 .providerType(type)
                 .providerBrand(brand)
+                .code(code)
                 .build());
     }
 

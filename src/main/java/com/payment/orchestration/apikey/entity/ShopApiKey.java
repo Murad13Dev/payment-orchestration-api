@@ -48,6 +48,10 @@ public class ShopApiKey {
     @Column(nullable = false, length = 64, unique = true)
     private String secretHash;
 
+    // AES-256-GCM encrypted secret — used for HMAC signature verification
+    @Column(columnDefinition = "TEXT")
+    private String secretEncrypted;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default

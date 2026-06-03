@@ -29,6 +29,10 @@ public class Provider {
     @JoinColumn(name = "business_entity_id", nullable = false, unique = true)
     private BusinessEntity businessEntity;
 
+    /** Matches PaymentProviderAdapter.providerCode() — used by the adapter registry */
+    @Column(length = 50, unique = true)
+    private String code;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ProviderType providerType;

@@ -6,6 +6,7 @@ import com.payment.orchestration.apikey.dto.CreateApiKeyRequest;
 import com.payment.orchestration.apikey.entity.ShopApiKey;
 import com.payment.orchestration.apikey.enums.ApiKeyStatus;
 import com.payment.orchestration.apikey.repository.ShopApiKeyRepository;
+import com.payment.orchestration.common.util.EncryptionService;
 import com.payment.orchestration.auditlog.enums.AuditAction;
 import com.payment.orchestration.auditlog.enums.AuditEntityType;
 import com.payment.orchestration.auditlog.service.AuditLogService;
@@ -37,6 +38,7 @@ public class ApiKeyService {
     private final ShopApiKeyRepository apiKeyRepository;
     private final ShopRepository       shopRepository;
     private final AuditLogService      auditLogService;
+    private final EncryptionService    encryptionService;
     private final SecureRandom         secureRandom = new SecureRandom();
 
     @Transactional
@@ -57,6 +59,7 @@ public class ApiKeyService {
                 .keyPrefix(prefix)
                 .keySuffix(suffix)
                 .secretHash(hash)
+                .secretEncrypted(encryptionService.encrypt(secretKey))
                 .status(ApiKeyStatus.ACTIVE)
                 .build();
 

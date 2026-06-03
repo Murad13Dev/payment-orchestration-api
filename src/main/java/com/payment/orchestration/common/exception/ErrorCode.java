@@ -31,9 +31,11 @@ public enum ErrorCode {
 
     // Provider
     PROVIDER_NOT_FOUND("PROVIDER_001", "Provider not found", HttpStatus.NOT_FOUND),
+    PROVIDER_ADAPTER_NOT_FOUND("PROVIDER_002", "No adapter registered for this provider", HttpStatus.INTERNAL_SERVER_ERROR),
 
     // Terminal
     TERMINAL_NOT_FOUND("TERMINAL_001", "Terminal not found", HttpStatus.NOT_FOUND),
+    TERMINAL_CREDENTIALS_NOT_FOUND("TERMINAL_002", "No active credentials found for terminal", HttpStatus.NOT_FOUND),
 
     // Shop
     SHOP_NOT_FOUND("SHOP_001", "Shop not found", HttpStatus.NOT_FOUND),
@@ -46,7 +48,25 @@ public enum ErrorCode {
     CHECKOUT_OPTION_NOT_FOUND("CHECKOUT_001", "Checkout option not found", HttpStatus.NOT_FOUND),
 
     // API Key
-    API_KEY_NOT_FOUND("APIKEY_001", "API key not found", HttpStatus.NOT_FOUND);
+    API_KEY_NOT_FOUND("APIKEY_001", "API key not found", HttpStatus.NOT_FOUND),
+
+    // Merchant API Authentication
+    MERCHANT_API_KEY_INVALID("MAUTH_001", "Invalid or missing API key", HttpStatus.UNAUTHORIZED),
+    MERCHANT_API_KEY_DISABLED("MAUTH_002", "API key is disabled", HttpStatus.UNAUTHORIZED),
+    MERCHANT_SHOP_INACTIVE("MAUTH_003", "Shop is not active", HttpStatus.FORBIDDEN),
+    MERCHANT_SIGNATURE_INVALID("MAUTH_004", "Request signature is invalid", HttpStatus.UNAUTHORIZED),
+    MERCHANT_TIMESTAMP_EXPIRED("MAUTH_005", "Request timestamp is expired or out of range", HttpStatus.UNAUTHORIZED),
+    MERCHANT_REPLAY_DETECTED("MAUTH_006", "Duplicate request detected", HttpStatus.CONFLICT),
+
+    // Risk
+    RISK_BLOCKED("RISK_001", "Payment blocked by risk policy", HttpStatus.FORBIDDEN),
+
+    // Payment
+    PAYMENT_NOT_FOUND("PAY_001", "Payment not found", HttpStatus.NOT_FOUND),
+    PAYMENT_DUPLICATE_ORDER("PAY_002", "A payment with this merchant order ID already exists", HttpStatus.CONFLICT),
+    PAYMENT_INVALID_TRANSITION("PAY_003", "Invalid payment status transition", HttpStatus.UNPROCESSABLE_ENTITY),
+    PAYMENT_TERMINAL_STATE("PAY_004", "Payment is in a terminal state and cannot be modified", HttpStatus.UNPROCESSABLE_ENTITY),
+    NO_CONNECTOR_AVAILABLE("PAY_005", "No available connector matched the payment criteria", HttpStatus.UNPROCESSABLE_ENTITY);
 
     private final String code;
     private final String message;

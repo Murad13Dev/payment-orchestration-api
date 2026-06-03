@@ -57,6 +57,37 @@ app:
     # Base64-encoded 32-byte AES-256 key — MUST be overridden in production via ENCRYPTION_MASTER_KEY env var
     # Dev default: "my-dev-master-key-32-bytes!" encoded
     master-key: ${ENCRYPTION_MASTER_KEY:bXktZGV2LW1hc3Rlci1rZXktMzItYnl0ZXMh}
+  checkout:
+    base-url: ${CHECKOUT_BASE_URL:http://localhost:8080/api}
+  provider:
+    environment: ${PROVIDER_ENVIRONMENT:SANDBOX}
+  storage:
+    provider: ${STORAGE_PROVIDER:LOCAL}
+    local:
+      path: ${STORAGE_LOCAL_PATH:./uploads}
+  rate-limit:
+    merchant-api-rpm: 100         # per API key per minute
+    ip-rpm: 200                   # per IP per minute
+    login-attempts: 10            # per 15 minutes
+    two-fa-attempts: 5            # per 15 minutes
+    checkout-pay-attempts: 10     # per 5 minutes
+  scheduler:
+    expired-session-delay-ms: 60000      # 1 minute
+    stuck-payment-delay-ms: 120000       # 2 minutes
+    webhook-retry-delay-ms: 60000        # 1 minute
+    payment-timeout-minutes: 15
+    attempt-timeout-minutes: 10
+    decline-rate-check-ms: 900000    # 15 minutes
+    decline-rate-threshold-pct: 30.0
+    retention-cron: "0 0 2 * * *"   # daily at 02:00
+  privacy:
+    retention-days: ${PRIVACY_RETENTION_DAYS:365}
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [cid=%X{correlationId:-none}] [rid=%X{requestId:-none}] %logger{36} - %msg%n"
+  level:
+    com.payment.orchestration: INFO
 
 springdoc:
   api-docs:

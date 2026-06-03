@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -53,4 +54,18 @@ public interface ShopConnectorRepository extends JpaRepository<ShopConnector, UU
             WHERE c.id = :id
             """)
     Optional<ShopConnector> findByIdWithFilters(@Param("id") UUID id);
+
+    /**
+     * Loads all ACTIVE connectors for a shop with their filters and terminal eagerly.
+     * Used exclusively by the routing engine to avoid N+1 queries during filter evaluation.
+     */
+    @Query("""
+            SELECT DISTINCT c FROM ShopConnector c
+            LEFT JOIN FETCH c.filters
+            JOIN FETCH c.pspTerminal t
+            JOIN FETCH t.provider p
+            WHERE c.shop.id = :shopId
+              AND c.status = com.payment.orchestration.connector.enums.ConnectorStatus.ACTIVE
+            """)
+    List<ShopConnector> findActiveByShopWithFilters(@Param("shopId") UUID shopId);
 }

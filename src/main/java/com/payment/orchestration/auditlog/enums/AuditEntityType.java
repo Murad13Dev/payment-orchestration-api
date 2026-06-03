@@ -10,5 +10,8 @@ public enum AuditEntityType {
     SHOP_CHECKOUT_SETTINGS,
     CONNECTOR,
     CHECKOUT_OPTION,
-    API_KEY
+    API_KEY,
+    TERMINAL,
+    TERMINAL_CREDENTIALS,
+    PAYMENT
 }
