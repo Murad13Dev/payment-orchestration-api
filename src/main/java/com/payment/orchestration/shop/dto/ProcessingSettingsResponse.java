@@ -1,11 +1,9 @@
 package com.payment.orchestration.shop.dto;
 
 import com.payment.orchestration.shop.entity.ShopProcessingSettings;
-import com.payment.orchestration.shop.enums.CaptureMode;
 import lombok.Builder;
 import lombok.Getter;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -15,14 +13,9 @@ public class ProcessingSettingsResponse {
 
     private UUID          id;
     private UUID          shopId;
-    private String        defaultCurrency;
-    private BigDecimal    minAmount;
-    private BigDecimal    maxAmount;
-    private CaptureMode   captureMode;
-    private boolean       threeDsEnabled;
-    private boolean       retryEnabled;
-    private int           retryAttempts;
-    private String        descriptor;
+    private boolean       acceptCardData;
+    private boolean       terminalViaApi;
+    private boolean       terminalAmountViaApi;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -30,14 +23,9 @@ public class ProcessingSettingsResponse {
         return ProcessingSettingsResponse.builder()
                 .id(s.getId())
                 .shopId(s.getShop().getId())
-                .defaultCurrency(s.getDefaultCurrency())
-                .minAmount(s.getMinAmount())
-                .maxAmount(s.getMaxAmount())
-                .captureMode(s.getCaptureMode())
-                .threeDsEnabled(s.isThreeDsEnabled())
-                .retryEnabled(s.isRetryEnabled())
-                .retryAttempts(s.getRetryAttempts())
-                .descriptor(s.getDescriptor())
+                .acceptCardData(s.isAcceptCardData())
+                .terminalViaApi(s.isTerminalViaApi())
+                .terminalAmountViaApi(s.isTerminalAmountViaApi())
                 .createdAt(s.getCreatedAt())
                 .updatedAt(s.getUpdatedAt())
                 .build();

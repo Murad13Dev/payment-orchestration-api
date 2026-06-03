@@ -29,17 +29,28 @@ public class ShopCheckoutSettingsService {
     @Transactional
     public CheckoutSettingsResponse update(UUID shopId, UpdateCheckoutSettingsRequest request) {
         assertShopExists(shopId);
-        ShopCheckoutSettings settings = findOrThrow(shopId);
+        ShopCheckoutSettings s = findOrThrow(shopId);
 
-        settings.setAllowedPaymentMethods(request.getAllowedPaymentMethods());
-        settings.setDefaultLanguage(request.getDefaultLanguage());
-        settings.setSuccessUrl(request.getSuccessUrl());
-        settings.setCancelUrl(request.getCancelUrl());
-        settings.setWebhookUrl(request.getWebhookUrl());
-        settings.setLogoUrl(request.getLogoUrl());
-        settings.setThemeColor(request.getThemeColor());
+        s.setExitIframe(request.isExitIframe());
+        s.setBackToShopButton(request.isBackToShopButton());
+        s.setCancelButton(request.isCancelButton());
+        s.setShowLogo(request.isShowLogo());
+        s.setShowShopInfo(request.isShowShopInfo());
+        s.setShowDeclineReason(request.isShowDeclineReason());
+        s.setShowCreationDate(request.isShowCreationDate());
+        s.setSkipCheckoutPage(request.isSkipCheckoutPage());
+        s.setCustomerCards(request.isCustomerCards());
+        s.setCustomerProfile(request.isCustomerProfile());
+        s.setUseJwt(request.isUseJwt());
+        s.setPreFillCheckoutFields(request.isPreFillCheckoutFields());
+        s.setCheckoutTimeoutMinutes(request.getCheckoutTimeoutMinutes());
+        s.setInProgressTimeoutSec(request.getInProgressTimeoutSec());
+        s.setCascadingConfirmationTimeoutSec(request.getCascadingConfirmationTimeoutSec());
+        s.setResultPageRedirectTimeoutSec(request.getResultPageRedirectTimeoutSec());
+        s.setCheckoutUrl(request.getCheckoutUrl());
+        s.setCheckoutThemeCode(request.getCheckoutThemeCode());
 
-        return CheckoutSettingsResponse.from(settingsRepository.save(settings));
+        return CheckoutSettingsResponse.from(settingsRepository.save(s));
     }
 
     private ShopCheckoutSettings findOrThrow(UUID shopId) {

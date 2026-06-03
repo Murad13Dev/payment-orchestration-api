@@ -14,11 +14,8 @@ public class AuthResponse {
     // Present only when requiresTwoFa = true
     private final String tempToken;
 
-    // Present only when requiresTwoFa = false
+    // Present only when requiresTwoFa = false — 1 hour, no refresh token
     private final String accessToken;
-    private final String refreshToken;
     private final String tokenType;
-
-    // Seconds until access token expires
-    private final Long expiresIn;
+    private final Long   expiresIn;  // 3600 seconds
 }

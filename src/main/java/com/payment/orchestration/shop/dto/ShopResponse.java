@@ -18,14 +18,14 @@ public class ShopResponse {
     private UUID       merchantId;
     private String     merchantName;
     private String     name;
-    private String     description;
+    private String     displayName;
     private String     url;
+    private String     addressCountry;
+    private String     returnUrl;
+    private String     webhookUrl;
     private ShopStatus status;
 
-    // Masked key shown in list/detail (e.g. "sk_a1b2c3d4****")
     private String signingKeyMasked;
-
-    // Full key — only set at creation and regeneration, null otherwise
     private String signingKeyPlaintext;
 
     private LocalDateTime createdAt;
@@ -35,16 +35,18 @@ public class ShopResponse {
 
     public static ShopResponse from(Shop shop, String signingKeyPlaintext) {
         var be = shop.getMerchant().getBusinessEntity();
-        String masked = maskKey(shop.getSigningKey());
         return ShopResponse.builder()
                 .id(shop.getId())
                 .merchantId(shop.getMerchant().getId())
                 .merchantName(be.getName())
                 .name(shop.getName())
-                .description(shop.getDescription())
+                .displayName(shop.getDisplayName())
                 .url(shop.getUrl())
+                .addressCountry(shop.getAddressCountry())
+                .returnUrl(shop.getReturnUrl())
+                .webhookUrl(shop.getWebhookUrl())
                 .status(shop.getStatus())
-                .signingKeyMasked(masked)
+                .signingKeyMasked(maskKey(shop.getSigningKey()))
                 .signingKeyPlaintext(signingKeyPlaintext)
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())

@@ -1,32 +1,33 @@
 package com.payment.orchestration.shop.dto;
 
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
-
-import java.util.List;
 
 @Data
 public class UpdateCheckoutSettingsRequest {
 
-    @NotEmpty(message = "At least one payment method is required")
-    private List<String> allowedPaymentMethods;
+    private boolean exitIframe;
+    private boolean backToShopButton;
+    private boolean cancelButton;
+    private boolean showLogo;
+    private boolean showShopInfo;
+    private boolean showDeclineReason;
+    private boolean showCreationDate;
+    private boolean skipCheckoutPage;
+    private boolean customerCards;
+    private boolean customerProfile;
+    private boolean useJwt;
+    private boolean preFillCheckoutFields;
 
-    @NotBlank(message = "Default language is required")
-    @Size(min = 2, max = 2, message = "Language must be ISO 639-1 2-letter code")
-    private String defaultLanguage;
+    @Min(1) private int checkoutTimeoutMinutes;
+    @Min(1) private int inProgressTimeoutSec;
+    @Min(1) private int cascadingConfirmationTimeoutSec;
+    @Min(1) private int resultPageRedirectTimeoutSec;
 
     @Size(max = 500)
-    private String successUrl;
+    private String checkoutUrl;
 
-    @Size(max = 500)
-    private String cancelUrl;
-
-    @Size(max = 500)
-    private String webhookUrl;
-
-    @Size(max = 500)
-    private String logoUrl;
-
-    @Pattern(regexp = "^#[0-9A-Fa-f]{6}$", message = "Theme color must be a valid hex code (e.g. #4A90E2)")
-    private String themeColor;
+    @Size(max = 100)
+    private String checkoutThemeCode;
 }

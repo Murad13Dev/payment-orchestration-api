@@ -17,9 +17,18 @@ public class CreateShopRequest {
     @Size(max = 255)
     private String name;
 
-    @Size(max = 500)
-    private String description;
+    @Size(max = 255)
+    private String displayName;
 
     @Size(max = 500)
     private String url;
+
+    @Size(min = 2, max = 2)
+    private String addressCountry;
+
+    @Size(max = 500)
+    private String returnUrl;
+
+    @Size(max = 500)
+    private String webhookUrl;
 }

@@ -31,14 +31,9 @@ public class ShopProcessingSettingsService {
         assertShopExists(shopId);
         ShopProcessingSettings settings = findOrThrow(shopId);
 
-        settings.setDefaultCurrency(request.getDefaultCurrency().toUpperCase());
-        settings.setMinAmount(request.getMinAmount());
-        settings.setMaxAmount(request.getMaxAmount());
-        settings.setCaptureMode(request.getCaptureMode());
-        settings.setThreeDsEnabled(request.isThreeDsEnabled());
-        settings.setRetryEnabled(request.isRetryEnabled());
-        settings.setRetryAttempts(request.getRetryAttempts());
-        settings.setDescriptor(request.getDescriptor());
+        settings.setAcceptCardData(request.isAcceptCardData());
+        settings.setTerminalViaApi(request.isTerminalViaApi());
+        settings.setTerminalAmountViaApi(request.isTerminalAmountViaApi());
 
         return ProcessingSettingsResponse.from(settingsRepository.save(settings));
     }

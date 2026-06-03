@@ -1,6 +1,6 @@
 package com.payment.orchestration.checkoutoption.entity;
 
-import com.payment.orchestration.checkoutoption.enums.FieldType;
+import com.payment.orchestration.checkoutoption.enums.CheckoutAdditionalFieldType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
@@ -27,17 +27,9 @@ public class CheckoutOptionAdditionalField {
     @JoinColumn(name = "checkout_option_id", nullable = false)
     private CheckoutOption checkoutOption;
 
-    @Column(nullable = false, length = 100)
-    private String fieldName;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private FieldType fieldType;
-
-    @Column(nullable = false)
-    private String label;
-
-    private String placeholder;
+    private CheckoutAdditionalFieldType fieldType;
 
     @Column(name = "is_required", nullable = false)
     @Builder.Default
@@ -46,9 +38,6 @@ public class CheckoutOptionAdditionalField {
     @Column(nullable = false)
     @Builder.Default
     private int sortOrder = 0;
-
-    @Column(length = 500)
-    private String validationRegex;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

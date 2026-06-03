@@ -3,6 +3,7 @@ package com.payment.orchestration.connector.dto;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Data
@@ -18,11 +19,19 @@ public class CreateConnectorRequest {
     @Size(max = 255)
     private String name;
 
-    @Min(value = 1, message = "Priority must be at least 1")
-    @Max(value = 100, message = "Priority must not exceed 100")
+    private String paymentMethod;
+
+    @Size(max = 3)
+    private String terminalCurrency;
+
+    @Min(value = 1) @Max(value = 100)
     private int priority = 1;
 
-    @Min(value = 1, message = "Weight must be at least 1")
-    @Max(value = 1000, message = "Weight must not exceed 1000")
+    @Min(value = 1) @Max(value = 1000)
     private int weight = 100;
+
+    @DecimalMin("0.00") private BigDecimal dpMinCommission;
+    @DecimalMin("0.00") private BigDecimal dpCommissionPercent;
+    @DecimalMin("0.00") private BigDecimal wdMinCommission;
+    @DecimalMin("0.00") private BigDecimal wdCommissionPercent;
 }

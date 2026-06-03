@@ -33,10 +33,15 @@ public class MerchantService {
     public MerchantResponse create(CreateMerchantRequest request) {
         BusinessEntity businessEntity = BusinessEntity.builder()
                 .name(request.getName())
-                .registrationNo(request.getRegistrationNo())
-                .country(request.getCountry().toUpperCase())
+                .registrationFlow(request.getRegistrationFlow())
+                .registryName(request.getRegistryName())
+                .registrationDate(request.getRegistrationDate())
+                .country(request.getCountry() != null ? request.getCountry().toUpperCase() : null)
+                .registeredAddress(request.getRegisteredAddress())
+                .businessEmail(request.getBusinessEmail())
                 .contactEmail(request.getContactEmail())
                 .contactPhone(request.getContactPhone())
+                .baseCurrency(request.getBaseCurrency() != null ? request.getBaseCurrency().toUpperCase() : "USD")
                 .status(BusinessEntityStatus.ACTIVE)
                 .build();
 

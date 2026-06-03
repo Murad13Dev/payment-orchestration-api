@@ -28,9 +28,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ApiKeyService {
 
-    private static final int    KEY_BYTES  = 32;
-    private static final String KEY_PREFIX = "sk_";
-    private static final int    PREFIX_LEN = 12;
+    private static final int    KEY_BYTES   = 32;
+    private static final String SECRET_PFX  = "sk_";
+    private static final String PUBLIC_PFX  = "pk_";
+    private static final int    PREFIX_LEN  = 12;
+    private static final int    SUFFIX_LEN  = 4;
 
     private final ShopApiKeyRepository apiKeyRepository;
     private final ShopRepository       shopRepository;
@@ -42,19 +44,23 @@ public class ApiKeyService {
         var shop = shopRepository.findById(request.getShopId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.SHOP_NOT_FOUND));
 
-        String fullKey   = generateKey();
-        String prefix    = fullKey.substring(0, PREFIX_LEN);
-        String hash      = sha256Hex(fullKey);
+        String secretKey = generateKey(SECRET_PFX);
+        String publicKey = generateKey(PUBLIC_PFX);
+        String prefix    = secretKey.substring(0, PREFIX_LEN);
+        String suffix    = secretKey.substring(secretKey.length() - SUFFIX_LEN);
+        String hash      = sha256Hex(secretKey);
 
         ShopApiKey apiKey = ShopApiKey.builder()
                 .shop(shop)
                 .name(request.getName())
+                .publicKey(publicKey)
                 .keyPrefix(prefix)
+                .keySuffix(suffix)
                 .secretHash(hash)
                 .status(ApiKeyStatus.ACTIVE)
                 .build();
 
-        ApiKeyResponse response = ApiKeyResponse.from(apiKeyRepository.save(apiKey), fullKey);
+        ApiKeyResponse response = ApiKeyResponse.from(apiKeyRepository.save(apiKey), secretKey);
         auditLogService.log(AuditEntityType.API_KEY, apiKey.getId(),
                 AuditAction.CREATE, "API key created: " + request.getName());
         return response;
@@ -88,10 +94,10 @@ public class ApiKeyService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.API_KEY_NOT_FOUND));
     }
 
-    private String generateKey() {
+    private String generateKey(String prefix) {
         byte[] bytes = new byte[KEY_BYTES];
         secureRandom.nextBytes(bytes);
-        return KEY_PREFIX + HexFormat.of().formatHex(bytes);
+        return prefix + HexFormat.of().formatHex(bytes);
     }
 
     private String sha256Hex(String input) {

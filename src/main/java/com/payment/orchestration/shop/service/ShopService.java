@@ -50,8 +50,11 @@ public class ShopService {
         Shop shop = shopRepository.save(Shop.builder()
                 .merchant(merchant)
                 .name(request.getName())
-                .description(request.getDescription())
+                .displayName(request.getDisplayName())
                 .url(request.getUrl())
+                .addressCountry(request.getAddressCountry())
+                .returnUrl(request.getReturnUrl())
+                .webhookUrl(request.getWebhookUrl())
                 .signingKey(signingKey)
                 .status(ShopStatus.ACTIVE)
                 .build());
@@ -83,8 +86,11 @@ public class ShopService {
     public ShopResponse update(UUID id, UpdateShopRequest request) {
         Shop shop = findOrThrow(id);
         shop.setName(request.getName());
-        shop.setDescription(request.getDescription());
+        shop.setDisplayName(request.getDisplayName());
         shop.setUrl(request.getUrl());
+        shop.setAddressCountry(request.getAddressCountry());
+        shop.setReturnUrl(request.getReturnUrl());
+        shop.setWebhookUrl(request.getWebhookUrl());
         ShopResponse response = ShopResponse.from(shopRepository.save(shop), null);
         auditLogService.log(AuditEntityType.SHOP, id, AuditAction.UPDATE, "Shop updated: " + request.getName());
         return response;

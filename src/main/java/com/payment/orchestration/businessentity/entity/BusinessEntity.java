@@ -1,12 +1,14 @@
 package com.payment.orchestration.businessentity.entity;
 
 import com.payment.orchestration.businessentity.enums.BusinessEntityStatus;
+import com.payment.orchestration.businessentity.enums.RegistrationFlow;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -27,15 +29,29 @@ public class BusinessEntity {
     @Column(nullable = false)
     private String name;
 
+    @Enumerated(EnumType.STRING)
+    private RegistrationFlow registrationFlow;
+
     private String registrationNo;
 
-    @Column(nullable = false, length = 2)
+    private String registryName;
+
+    private LocalDate registrationDate;
+
+    @Column(length = 2)
     private String country;
 
-    @Column(nullable = false)
+    private String registeredAddress;
+
     private String contactEmail;
 
+    private String businessEmail;
+
     private String contactPhone;
+
+    @Column(length = 3)
+    @Builder.Default
+    private String baseCurrency = "USD";
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

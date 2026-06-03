@@ -5,22 +5,32 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Getter
 @Builder
 public class CheckoutSettingsResponse {
 
-    private UUID          id;
-    private UUID          shopId;
-    private List<String>  allowedPaymentMethods;
-    private String        defaultLanguage;
-    private String        successUrl;
-    private String        cancelUrl;
-    private String        webhookUrl;
-    private String        logoUrl;
-    private String        themeColor;
+    private UUID    id;
+    private UUID    shopId;
+    private boolean exitIframe;
+    private boolean backToShopButton;
+    private boolean cancelButton;
+    private boolean showLogo;
+    private boolean showShopInfo;
+    private boolean showDeclineReason;
+    private boolean showCreationDate;
+    private boolean skipCheckoutPage;
+    private boolean customerCards;
+    private boolean customerProfile;
+    private boolean useJwt;
+    private boolean preFillCheckoutFields;
+    private int     checkoutTimeoutMinutes;
+    private int     inProgressTimeoutSec;
+    private int     cascadingConfirmationTimeoutSec;
+    private int     resultPageRedirectTimeoutSec;
+    private String  checkoutUrl;
+    private String  checkoutThemeCode;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -28,13 +38,24 @@ public class CheckoutSettingsResponse {
         return CheckoutSettingsResponse.builder()
                 .id(s.getId())
                 .shopId(s.getShop().getId())
-                .allowedPaymentMethods(s.getAllowedPaymentMethods())
-                .defaultLanguage(s.getDefaultLanguage())
-                .successUrl(s.getSuccessUrl())
-                .cancelUrl(s.getCancelUrl())
-                .webhookUrl(s.getWebhookUrl())
-                .logoUrl(s.getLogoUrl())
-                .themeColor(s.getThemeColor())
+                .exitIframe(s.isExitIframe())
+                .backToShopButton(s.isBackToShopButton())
+                .cancelButton(s.isCancelButton())
+                .showLogo(s.isShowLogo())
+                .showShopInfo(s.isShowShopInfo())
+                .showDeclineReason(s.isShowDeclineReason())
+                .showCreationDate(s.isShowCreationDate())
+                .skipCheckoutPage(s.isSkipCheckoutPage())
+                .customerCards(s.isCustomerCards())
+                .customerProfile(s.isCustomerProfile())
+                .useJwt(s.isUseJwt())
+                .preFillCheckoutFields(s.isPreFillCheckoutFields())
+                .checkoutTimeoutMinutes(s.getCheckoutTimeoutMinutes())
+                .inProgressTimeoutSec(s.getInProgressTimeoutSec())
+                .cascadingConfirmationTimeoutSec(s.getCascadingConfirmationTimeoutSec())
+                .resultPageRedirectTimeoutSec(s.getResultPageRedirectTimeoutSec())
+                .checkoutUrl(s.getCheckoutUrl())
+                .checkoutThemeCode(s.getCheckoutThemeCode())
                 .createdAt(s.getCreatedAt())
                 .updatedAt(s.getUpdatedAt())
                 .build();

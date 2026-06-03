@@ -42,8 +42,14 @@ public class ConnectorService {
                 .shop(shop)
                 .pspTerminal(terminal)
                 .name(request.getName())
+                .paymentMethod(request.getPaymentMethod())
+                .terminalCurrency(request.getTerminalCurrency())
                 .priority(request.getPriority())
                 .weight(request.getWeight())
+                .dpMinCommission(request.getDpMinCommission() != null ? request.getDpMinCommission() : java.math.BigDecimal.ZERO)
+                .dpCommissionPercent(request.getDpCommissionPercent() != null ? request.getDpCommissionPercent() : java.math.BigDecimal.ZERO)
+                .wdMinCommission(request.getWdMinCommission() != null ? request.getWdMinCommission() : java.math.BigDecimal.ZERO)
+                .wdCommissionPercent(request.getWdCommissionPercent() != null ? request.getWdCommissionPercent() : java.math.BigDecimal.ZERO)
                 .status(ConnectorStatus.ACTIVE)
                 .build();
 

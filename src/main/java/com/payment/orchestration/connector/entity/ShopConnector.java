@@ -9,6 +9,7 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,11 @@ public class ShopConnector {
     @Column(nullable = false)
     private String name;
 
+    private String paymentMethod;
+
+    @Column(length = 3)
+    private String terminalCurrency;
+
     @Column(nullable = false)
     @Builder.Default
     private int priority = 1;
@@ -46,6 +52,22 @@ public class ShopConnector {
     @Column(nullable = false)
     @Builder.Default
     private int weight = 100;
+
+    @Column(precision = 10, scale = 4)
+    @Builder.Default
+    private BigDecimal dpMinCommission = BigDecimal.ZERO;
+
+    @Column(precision = 5, scale = 4)
+    @Builder.Default
+    private BigDecimal dpCommissionPercent = BigDecimal.ZERO;
+
+    @Column(precision = 10, scale = 4)
+    @Builder.Default
+    private BigDecimal wdMinCommission = BigDecimal.ZERO;
+
+    @Column(precision = 5, scale = 4)
+    @Builder.Default
+    private BigDecimal wdCommissionPercent = BigDecimal.ZERO;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

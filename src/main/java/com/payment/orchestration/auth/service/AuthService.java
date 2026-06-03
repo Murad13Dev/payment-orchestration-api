@@ -4,10 +4,8 @@ import com.payment.orchestration.admin.entity.AdminUser;
 import com.payment.orchestration.admin.repository.AdminUserRepository;
 import com.payment.orchestration.auth.dto.AuthResponse;
 import com.payment.orchestration.auth.dto.LoginRequest;
-import com.payment.orchestration.auth.dto.RefreshTokenRequest;
 import com.payment.orchestration.auth.dto.VerifyTwoFaRequest;
 import com.payment.orchestration.auth.security.JwtService;
-import com.payment.orchestration.auth.security.RefreshTokenService;
 import com.payment.orchestration.auditlog.enums.AuditAction;
 import com.payment.orchestration.auditlog.enums.AuditEntityType;
 import com.payment.orchestration.auditlog.service.AuditLogService;
@@ -28,7 +26,6 @@ public class AuthService {
     private final AdminUserRepository adminUserRepository;
     private final PasswordEncoder     passwordEncoder;
     private final JwtService          jwtService;
-    private final RefreshTokenService refreshTokenService;
     private final TotpService         totpService;
     private final AuditLogService     auditLogService;
 
@@ -53,18 +50,16 @@ public class AuthService {
                     .build();
         }
 
-        return issueTokens(user);
+        return issueToken(user);
     }
 
     @Transactional
     public AuthResponse verifyTwoFa(VerifyTwoFaRequest request) {
-        String tempToken = request.getTempToken();
-
-        if (!jwtService.isTempToken(tempToken)) {
+        if (!jwtService.isTempToken(request.getTempToken())) {
             throw new BusinessException(ErrorCode.TOKEN_INVALID);
         }
 
-        UUID userId = jwtService.extractUserId(tempToken);
+        UUID userId = jwtService.extractUserId(request.getTempToken());
         AdminUser user = adminUserRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
 
@@ -76,30 +71,10 @@ public class AuthService {
             throw new BusinessException(ErrorCode.INVALID_2FA_CODE);
         }
 
-        return issueTokens(user);
+        return issueToken(user);
     }
 
-    @Transactional
-    public AuthResponse refresh(RefreshTokenRequest request) {
-        UUID userId = refreshTokenService.getUserId(request.getRefreshToken())
-                .orElseThrow(() -> new BusinessException(ErrorCode.TOKEN_INVALID));
-
-        AdminUser user = adminUserRepository.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
-
-        if (!user.isActive()) {
-            throw new BusinessException(ErrorCode.USER_DISABLED);
-        }
-
-        refreshTokenService.delete(request.getRefreshToken());
-        return issueTokens(user);
-    }
-
-    public void logout(String refreshToken) {
-        refreshTokenService.delete(refreshToken);
-    }
-
-    private AuthResponse issueTokens(AdminUser user) {
+    private AuthResponse issueToken(AdminUser user) {
         user.setLastLoginAt(LocalDateTime.now());
         adminUserRepository.save(user);
 
@@ -110,9 +85,8 @@ public class AuthService {
         return AuthResponse.builder()
                 .requiresTwoFa(false)
                 .accessToken(jwtService.generateAccessToken(user))
-                .refreshToken(refreshTokenService.create(user))
                 .tokenType("Bearer")
-                .expiresIn(900L)
+                .expiresIn(3600L)
                 .build();
     }
 }

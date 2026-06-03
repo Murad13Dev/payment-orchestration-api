@@ -32,9 +32,21 @@ public class Shop {
     @Column(nullable = false)
     private String name;
 
+    private String displayName;
+
     private String description;
 
+    @Column(length = 500)
     private String url;
+
+    @Column(length = 2)
+    private String addressCountry;
+
+    @Column(length = 500)
+    private String returnUrl;
+
+    @Column(length = 500)
+    private String webhookUrl;
 
     @Column(nullable = false)
     private String signingKey;

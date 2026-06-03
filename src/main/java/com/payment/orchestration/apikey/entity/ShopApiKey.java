@@ -32,9 +32,17 @@ public class ShopApiKey {
     @Column(nullable = false)
     private String name;
 
-    // First 12 characters of the key — safe to store and display
+    // pk_ prefixed — always fully visible in UI
+    @Column(length = 100)
+    private String publicKey;
+
+    // First 12 chars of secret key — for legacy prefix display
     @Column(nullable = false, length = 20)
     private String keyPrefix;
+
+    // Last 4 chars of secret key — shown after one-time view (e.g. ************cdef)
+    @Column(length = 10)
+    private String keySuffix;
 
     // SHA-256 hex hash — plaintext never persisted
     @Column(nullable = false, length = 64, unique = true)

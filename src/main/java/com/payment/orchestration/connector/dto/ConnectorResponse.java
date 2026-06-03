@@ -6,6 +6,7 @@ import com.payment.orchestration.connector.enums.ConnectorStatus;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -22,8 +23,14 @@ public class ConnectorResponse {
     private String          pspTerminalName;
     private String          providerName;
     private String          name;
+    private String          paymentMethod;
+    private String          terminalCurrency;
     private int             priority;
     private int             weight;
+    private BigDecimal      dpMinCommission;
+    private BigDecimal      dpCommissionPercent;
+    private BigDecimal      wdMinCommission;
+    private BigDecimal      wdCommissionPercent;
     private ConnectorStatus status;
     private List<ConnectorFilterResponse> filters;
     private LocalDateTime   createdAt;
@@ -41,8 +48,14 @@ public class ConnectorResponse {
                 .pspTerminalName(c.getPspTerminal().getName())
                 .providerName(providerBe.getName())
                 .name(c.getName())
+                .paymentMethod(c.getPaymentMethod())
+                .terminalCurrency(c.getTerminalCurrency())
                 .priority(c.getPriority())
                 .weight(c.getWeight())
+                .dpMinCommission(c.getDpMinCommission())
+                .dpCommissionPercent(c.getDpCommissionPercent())
+                .wdMinCommission(c.getWdMinCommission())
+                .wdCommissionPercent(c.getWdCommissionPercent())
                 .status(c.getStatus())
                 .filters(includeFilters
                         ? c.getFilters().stream().map(ConnectorFilterResponse::from).toList()

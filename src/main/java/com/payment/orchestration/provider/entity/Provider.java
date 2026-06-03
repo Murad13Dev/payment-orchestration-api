@@ -33,6 +33,8 @@ public class Provider {
     @Column(nullable = false)
     private ProviderType providerType;
 
+    private String providerBrand;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

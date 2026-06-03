@@ -19,10 +19,13 @@ public class ApiKeyResponse {
     private String        shopName;
     private String        name;
 
-    // Always present — first 12 chars + "****" mask
-    private String        keyMasked;
+    // Always fully visible — pk_ prefix key
+    private String        publicKey;
 
-    // Only present at creation — null in all subsequent responses
+    // Masked: ************cdef (last 4 chars visible)
+    private String        secretKeyMasked;
+
+    // Only set at creation — null in all subsequent responses
     private String        secretKeyPlaintext;
 
     private ApiKeyStatus  status;
@@ -30,17 +33,16 @@ public class ApiKeyResponse {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    private static final int PREFIX_LEN = 12;
-
-    public static ApiKeyResponse from(ShopApiKey key, String plaintext) {
+    public static ApiKeyResponse from(ShopApiKey key, String secretPlaintext) {
         var be = key.getShop().getMerchant().getBusinessEntity();
         return ApiKeyResponse.builder()
                 .id(key.getId())
                 .shopId(key.getShop().getId())
                 .shopName(be.getName())
                 .name(key.getName())
-                .keyMasked(key.getKeyPrefix() + "****")
-                .secretKeyPlaintext(plaintext)
+                .publicKey(key.getPublicKey())
+                .secretKeyMasked("************" + (key.getKeySuffix() != null ? key.getKeySuffix() : ""))
+                .secretKeyPlaintext(secretPlaintext)
                 .status(key.getStatus())
                 .lastUsedAt(key.getLastUsedAt())
                 .createdAt(key.getCreatedAt())
