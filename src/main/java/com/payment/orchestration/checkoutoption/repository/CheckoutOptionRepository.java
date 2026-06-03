@@ -16,13 +16,26 @@ public interface CheckoutOptionRepository extends JpaRepository<CheckoutOption, 
     @Query("""
             SELECT o FROM CheckoutOption o
             JOIN FETCH o.shop s
-            WHERE (:shopId IS NULL OR s.id = :shopId)
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity
+            WHERE (:status IS NULL OR o.status = :status)
+            ORDER BY o.sortOrder ASC
+            """)
+    Page<CheckoutOption> findAllWithFilters(@Param("status") CheckoutOptionStatus status,
+                                            Pageable pageable);
+
+    @Query("""
+            SELECT o FROM CheckoutOption o
+            JOIN FETCH o.shop s
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity
+            WHERE s.id = :shopId
               AND (:status IS NULL OR o.status = :status)
             ORDER BY o.sortOrder ASC
             """)
-    Page<CheckoutOption> findAllWithFilters(@Param("shopId") UUID shopId,
-                                            @Param("status") CheckoutOptionStatus status,
-                                            Pageable pageable);
+    Page<CheckoutOption> findAllByShopWithFilters(@Param("shopId") UUID shopId,
+                                                   @Param("status") CheckoutOptionStatus status,
+                                                   Pageable pageable);
 
     @Query("""
             SELECT o FROM CheckoutOption o

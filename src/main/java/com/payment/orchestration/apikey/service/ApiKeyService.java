@@ -62,10 +62,10 @@ public class ApiKeyService {
 
     @Transactional(readOnly = true)
     public PageResponse<ApiKeyResponse> list(UUID shopId, ApiKeyStatus status, Pageable pageable) {
-        return PageResponse.from(
-                apiKeyRepository.findAllWithFilters(shopId, status, pageable)
-                        .map(k -> ApiKeyResponse.from(k, null))
-        );
+        var page = shopId != null
+                ? apiKeyRepository.findAllByShopWithFilters(shopId, status, pageable)
+                : apiKeyRepository.findAllWithFilters(status, pageable);
+        return PageResponse.from(page.map(k -> ApiKeyResponse.from(k, null)));
     }
 
     @Transactional(readOnly = true)

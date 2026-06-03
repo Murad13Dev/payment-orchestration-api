@@ -56,8 +56,9 @@ public class MerchantService {
 
     @Transactional(readOnly = true)
     public PageResponse<MerchantResponse> list(BusinessEntityStatus status, String search, Pageable pageable) {
+        String pattern = "%" + (search != null ? search.toLowerCase() : "") + "%";
         return PageResponse.from(
-                merchantRepository.findAllWithFilters(status, search, pageable)
+                merchantRepository.findAllWithFilters(status, pattern, pageable)
                         .map(MerchantResponse::from)
         );
     }

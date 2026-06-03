@@ -18,7 +18,7 @@ public interface ProviderRepository extends JpaRepository<Provider, UUID> {
             JOIN FETCH p.businessEntity be
             WHERE (:status IS NULL OR be.status = :status)
               AND (:type IS NULL OR p.providerType = :type)
-              AND (:search IS NULL OR LOWER(be.name) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND LOWER(be.name) LIKE :search
             """)
     Page<Provider> findAllWithFilters(@Param("status") BusinessEntityStatus status,
                                       @Param("type") ProviderType type,

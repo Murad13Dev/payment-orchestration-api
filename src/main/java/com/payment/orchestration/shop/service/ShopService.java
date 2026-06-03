@@ -67,10 +67,11 @@ public class ShopService {
     @Transactional(readOnly = true)
     public PageResponse<ShopResponse> list(UUID merchantId, ShopStatus status,
                                            String search, Pageable pageable) {
-        return PageResponse.from(
-                shopRepository.findAllWithFilters(merchantId, status, search, pageable)
-                        .map(s -> ShopResponse.from(s, null))
-        );
+        String pattern = "%" + (search != null ? search.toLowerCase() : "") + "%";
+        var page = merchantId != null
+                ? shopRepository.findAllByMerchantWithFilters(merchantId, status, pattern, pageable)
+                : shopRepository.findAllWithFilters(status, pattern, pageable);
+        return PageResponse.from(page.map(s -> ShopResponse.from(s, null)));
     }
 
     @Transactional(readOnly = true)

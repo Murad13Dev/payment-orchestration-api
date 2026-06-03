@@ -15,12 +15,24 @@ public interface PspTerminalRepository extends JpaRepository<PspTerminal, UUID> 
     @Query("""
             SELECT t FROM PspTerminal t
             JOIN FETCH t.provider p
-            WHERE (:providerId IS NULL OR p.id = :providerId)
-              AND (:status IS NULL OR t.status = :status)
-              AND (:search IS NULL OR LOWER(t.name) LIKE LOWER(CONCAT('%', :search, '%')))
+            JOIN FETCH p.businessEntity
+            WHERE (:status IS NULL OR t.status = :status)
+              AND LOWER(t.name) LIKE :search
             """)
-    Page<PspTerminal> findAllWithFilters(@Param("providerId") UUID providerId,
-                                         @Param("status") PspTerminalStatus status,
+    Page<PspTerminal> findAllWithFilters(@Param("status") PspTerminalStatus status,
                                          @Param("search") String search,
                                          Pageable pageable);
+
+    @Query("""
+            SELECT t FROM PspTerminal t
+            JOIN FETCH t.provider p
+            JOIN FETCH p.businessEntity
+            WHERE p.id = :providerId
+              AND (:status IS NULL OR t.status = :status)
+              AND LOWER(t.name) LIKE :search
+            """)
+    Page<PspTerminal> findAllByProviderWithFilters(@Param("providerId") UUID providerId,
+                                                   @Param("status") PspTerminalStatus status,
+                                                   @Param("search") String search,
+                                                   Pageable pageable);
 }

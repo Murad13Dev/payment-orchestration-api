@@ -51,10 +51,10 @@ public class CheckoutOptionService {
 
     @Transactional(readOnly = true)
     public PageResponse<CheckoutOptionResponse> list(UUID shopId, CheckoutOptionStatus status, Pageable pageable) {
-        return PageResponse.from(
-                checkoutOptionRepository.findAllWithFilters(shopId, status, pageable)
-                        .map(o -> CheckoutOptionResponse.from(o, false))
-        );
+        var page = shopId != null
+                ? checkoutOptionRepository.findAllByShopWithFilters(shopId, status, pageable)
+                : checkoutOptionRepository.findAllWithFilters(status, pageable);
+        return PageResponse.from(page.map(o -> CheckoutOptionResponse.from(o, false)));
     }
 
     @Transactional(readOnly = true)

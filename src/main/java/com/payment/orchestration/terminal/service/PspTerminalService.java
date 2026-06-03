@@ -51,10 +51,11 @@ public class PspTerminalService {
     @Transactional(readOnly = true)
     public PageResponse<TerminalResponse> list(UUID providerId, PspTerminalStatus status,
                                                String search, Pageable pageable) {
-        return PageResponse.from(
-                pspTerminalRepository.findAllWithFilters(providerId, status, search, pageable)
-                        .map(t -> TerminalResponse.from(t, false))
-        );
+        String pattern = "%" + (search != null ? search.toLowerCase() : "") + "%";
+        var page = providerId != null
+                ? pspTerminalRepository.findAllByProviderWithFilters(providerId, status, pattern, pageable)
+                : pspTerminalRepository.findAllWithFilters(status, pattern, pageable);
+        return PageResponse.from(page.map(t -> TerminalResponse.from(t, false)));
     }
 
     @Transactional(readOnly = true)

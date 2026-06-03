@@ -57,8 +57,9 @@ public class ProviderService {
     @Transactional(readOnly = true)
     public PageResponse<ProviderResponse> list(BusinessEntityStatus status, ProviderType type,
                                                String search, Pageable pageable) {
+        String pattern = "%" + (search != null ? search.toLowerCase() : "") + "%";
         return PageResponse.from(
-                providerRepository.findAllWithFilters(status, type, search, pageable)
+                providerRepository.findAllWithFilters(status, type, pattern, pageable)
                         .map(ProviderResponse::from)
         );
     }

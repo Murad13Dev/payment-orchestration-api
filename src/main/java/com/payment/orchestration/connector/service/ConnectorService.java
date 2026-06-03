@@ -55,10 +55,10 @@ public class ConnectorService {
 
     @Transactional(readOnly = true)
     public PageResponse<ConnectorResponse> list(UUID shopId, ConnectorStatus status, Pageable pageable) {
-        return PageResponse.from(
-                connectorRepository.findAllWithFilters(shopId, status, pageable)
-                        .map(c -> ConnectorResponse.from(c, false))
-        );
+        var page = shopId != null
+                ? connectorRepository.findAllByShopWithFilters(shopId, status, pageable)
+                : connectorRepository.findAllWithFilters(status, pageable);
+        return PageResponse.from(page.map(c -> ConnectorResponse.from(c, false)));
     }
 
     @Transactional(readOnly = true)

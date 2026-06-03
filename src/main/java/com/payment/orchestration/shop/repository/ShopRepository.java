@@ -15,13 +15,24 @@ public interface ShopRepository extends JpaRepository<Shop, UUID> {
     @Query("""
             SELECT s FROM Shop s
             JOIN FETCH s.merchant m
-            JOIN FETCH m.businessEntity be
-            WHERE (:merchantId IS NULL OR m.id = :merchantId)
-              AND (:status IS NULL OR s.status = :status)
-              AND (:search IS NULL OR LOWER(s.name) LIKE LOWER(CONCAT('%', :search, '%')))
+            JOIN FETCH m.businessEntity
+            WHERE (:status IS NULL OR s.status = :status)
+              AND LOWER(s.name) LIKE :search
             """)
-    Page<Shop> findAllWithFilters(@Param("merchantId") UUID merchantId,
-                                  @Param("status") ShopStatus status,
+    Page<Shop> findAllWithFilters(@Param("status") ShopStatus status,
                                   @Param("search") String search,
                                   Pageable pageable);
+
+    @Query("""
+            SELECT s FROM Shop s
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity
+            WHERE m.id = :merchantId
+              AND (:status IS NULL OR s.status = :status)
+              AND LOWER(s.name) LIKE :search
+            """)
+    Page<Shop> findAllByMerchantWithFilters(@Param("merchantId") UUID merchantId,
+                                            @Param("status") ShopStatus status,
+                                            @Param("search") String search,
+                                            Pageable pageable);
 }

@@ -16,7 +16,7 @@ public interface MerchantRepository extends JpaRepository<Merchant, UUID> {
             SELECT m FROM Merchant m
             JOIN FETCH m.businessEntity be
             WHERE (:status IS NULL OR be.status = :status)
-              AND (:search IS NULL OR LOWER(be.name) LIKE LOWER(CONCAT('%', :search, '%')))
+              AND LOWER(be.name) LIKE :search
             """)
     Page<Merchant> findAllWithFilters(@Param("status") BusinessEntityStatus status,
                                       @Param("search") String search,

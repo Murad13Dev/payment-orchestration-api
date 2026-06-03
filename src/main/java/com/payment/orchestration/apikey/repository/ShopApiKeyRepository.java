@@ -18,13 +18,22 @@ public interface ShopApiKeyRepository extends JpaRepository<ShopApiKey, UUID> {
             JOIN FETCH k.shop s
             JOIN FETCH s.merchant m
             JOIN FETCH m.businessEntity
-            WHERE (:shopId IS NULL OR s.id = :shopId)
-              AND (:status IS NULL OR k.status = :status)
+            WHERE (:status IS NULL OR k.status = :status)
             """)
-    Page<ShopApiKey> findAllWithFilters(@Param("shopId") UUID shopId,
-                                        @Param("status") ApiKeyStatus status,
+    Page<ShopApiKey> findAllWithFilters(@Param("status") ApiKeyStatus status,
                                         Pageable pageable);
 
-    // Used at payment processing time to verify an incoming API key
+    @Query("""
+            SELECT k FROM ShopApiKey k
+            JOIN FETCH k.shop s
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity
+            WHERE s.id = :shopId
+              AND (:status IS NULL OR k.status = :status)
+            """)
+    Page<ShopApiKey> findAllByShopWithFilters(@Param("shopId") UUID shopId,
+                                              @Param("status") ApiKeyStatus status,
+                                              Pageable pageable);
+
     Optional<ShopApiKey> findBySecretHash(String secretHash);
 }
