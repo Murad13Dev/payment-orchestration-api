@@ -12,6 +12,8 @@ import com.payment.orchestration.payment.repository.PaymentRepository;
 import com.payment.orchestration.fee.entity.PaymentFee;
 import com.payment.orchestration.fee.enums.FeeReferenceType;
 import com.payment.orchestration.fee.repository.PaymentFeeRepository;
+import com.payment.orchestration.payment.dto.RefundResponse;
+import com.payment.orchestration.payment.repository.RefundRepository;
 import com.payment.orchestration.common.exception.BusinessException;
 import com.payment.orchestration.common.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,6 +36,7 @@ public class AdminPaymentController {
     private final PaymentAttemptRepository attemptRepository;
     private final PaymentEventRepository   eventRepository;
     private final PaymentFeeRepository     feeRepository;
+    private final RefundRepository         refundRepository;
 
     @GetMapping
     @Operation(summary = "List all payments with optional filters")
@@ -75,5 +78,14 @@ public class AdminPaymentController {
     public ApiResponse<List<PaymentFee>> getFees(@PathVariable UUID id) {
         return ApiResponse.success(
                 feeRepository.findByReferenceIdAndReferenceType(id, FeeReferenceType.PAYMENT));
+    }
+
+    @GetMapping("/{id}/refunds")
+    @Operation(summary = "Get refunds for a payment")
+    public ApiResponse<List<RefundResponse>> getRefunds(@PathVariable UUID id) {
+        return ApiResponse.success(
+                refundRepository.findByPaymentIdOrderByCreatedAtDesc(id)
+                        .stream().map(RefundResponse::from).toList()
+        );
     }
 }
