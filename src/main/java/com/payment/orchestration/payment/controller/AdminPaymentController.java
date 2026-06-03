@@ -1,21 +1,21 @@
 package com.payment.orchestration.payment.controller;
 
+import com.payment.orchestration.common.exception.BusinessException;
+import com.payment.orchestration.common.exception.ErrorCode;
 import com.payment.orchestration.common.response.ApiResponse;
 import com.payment.orchestration.common.response.PageResponse;
+import com.payment.orchestration.fee.enums.FeeReferenceType;
+import com.payment.orchestration.fee.repository.PaymentFeeRepository;
 import com.payment.orchestration.payment.dto.AdminPaymentResponse;
+import com.payment.orchestration.payment.dto.RefundResponse;
+import com.payment.orchestration.fee.entity.PaymentFee;
 import com.payment.orchestration.payment.entity.PaymentAttempt;
 import com.payment.orchestration.payment.entity.PaymentEvent;
 import com.payment.orchestration.payment.enums.PaymentStatus;
 import com.payment.orchestration.payment.repository.PaymentAttemptRepository;
 import com.payment.orchestration.payment.repository.PaymentEventRepository;
 import com.payment.orchestration.payment.repository.PaymentRepository;
-import com.payment.orchestration.fee.entity.PaymentFee;
-import com.payment.orchestration.fee.enums.FeeReferenceType;
-import com.payment.orchestration.fee.repository.PaymentFeeRepository;
-import com.payment.orchestration.payment.dto.RefundResponse;
 import com.payment.orchestration.payment.repository.RefundRepository;
-import com.payment.orchestration.common.exception.BusinessException;
-import com.payment.orchestration.common.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +23,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,8 +40,69 @@ public class AdminPaymentController {
     private final PaymentFeeRepository     feeRepository;
     private final RefundRepository         refundRepository;
 
+    // ── Flat DTOs (no entity refs → no circular serialization) ───────────────
+
+    public record AttemptDto(
+            UUID   id, UUID paymentId,
+            UUID   connectorId, UUID terminalId, String providerCode,
+            int    attemptNumber, String status,
+            String providerPaymentRef, String providerStatus,
+            String errorCode, String errorMessage,
+            LocalDateTime startedAt, LocalDateTime endedAt, LocalDateTime createdAt
+    ) {
+        static AttemptDto from(PaymentAttempt a) {
+            return new AttemptDto(
+                    a.getId(), a.getPayment().getId(),
+                    a.getConnector() != null ? a.getConnector().getId() : null,
+                    a.getTerminal()  != null ? a.getTerminal().getId()  : null,
+                    a.getProviderCode(),
+                    a.getAttemptNumber(), a.getStatus().name(),
+                    a.getProviderPaymentRef(), a.getProviderStatus(),
+                    a.getErrorCode(), a.getErrorMessage(),
+                    a.getStartedAt(), a.getEndedAt(), a.getCreatedAt()
+            );
+        }
+    }
+
+    public record EventDto(
+            UUID   id, UUID paymentId,
+            String eventType, String oldStatus, String newStatus,
+            String actor, LocalDateTime createdAt
+    ) {
+        static EventDto from(PaymentEvent e) {
+            return new EventDto(
+                    e.getId(), e.getPayment().getId(),
+                    e.getEventType(),
+                    e.getOldStatus() != null ? e.getOldStatus().name() : null,
+                    e.getNewStatus() != null ? e.getNewStatus().name() : null,
+                    e.getActor().name(), e.getCreatedAt()
+            );
+        }
+    }
+
+    public record FeeDto(
+            UUID       id, UUID referenceId, String referenceType,
+            UUID       connectorId, String feeType,
+            Long       grossAmount, Long feeAmount, Long netAmount,
+            BigDecimal feePercent, Long minFeeCents,
+            String     currency, LocalDateTime createdAt
+    ) {
+        static FeeDto from(PaymentFee f) {
+            return new FeeDto(
+                    f.getId(), f.getReferenceId(),
+                    f.getReferenceType() != null ? f.getReferenceType().name() : null,
+                    f.getConnectorId(), f.getFeeType().name(),
+                    f.getGrossAmount(), f.getFeeAmount(), f.getNetAmount(),
+                    f.getFeePercent(), f.getMinFeeCents(),
+                    f.getCurrency(), f.getCreatedAt()
+            );
+        }
+    }
+
+    // ── Endpoints ─────────────────────────────────────────────────────────────
+
     @GetMapping
-    @Operation(summary = "List all payments with optional filters")
+    @Operation(summary = "List all payments")
     public ApiResponse<PageResponse<AdminPaymentResponse>> list(
             @RequestParam(defaultValue = "0")  int page,
             @RequestParam(defaultValue = "20") int size,
@@ -48,8 +111,11 @@ public class AdminPaymentController {
             @RequestParam(required = false) String        currency) {
 
         var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        var pg = paymentRepository.findAllForAdmin(shopId, status, currency, pageable);
-        return ApiResponse.success(PageResponse.from(pg.map(AdminPaymentResponse::from)));
+        return ApiResponse.success(
+                PageResponse.from(paymentRepository
+                        .findAllForAdmin(shopId, status, currency, pageable)
+                        .map(AdminPaymentResponse::from))
+        );
     }
 
     @GetMapping("/{id}")
@@ -63,21 +129,29 @@ public class AdminPaymentController {
 
     @GetMapping("/{id}/attempts")
     @Operation(summary = "Get payment attempts")
-    public ApiResponse<List<PaymentAttempt>> getAttempts(@PathVariable UUID id) {
-        return ApiResponse.success(attemptRepository.findByPaymentIdOrderByAttemptNumberAsc(id));
+    public ApiResponse<List<AttemptDto>> getAttempts(@PathVariable UUID id) {
+        return ApiResponse.success(
+                attemptRepository.findByPaymentIdOrderByAttemptNumberAsc(id)
+                        .stream().map(AttemptDto::from).toList()
+        );
     }
 
     @GetMapping("/{id}/events")
     @Operation(summary = "Get payment event history")
-    public ApiResponse<List<PaymentEvent>> getEvents(@PathVariable UUID id) {
-        return ApiResponse.success(eventRepository.findByPaymentIdOrderByCreatedAtAsc(id));
+    public ApiResponse<List<EventDto>> getEvents(@PathVariable UUID id) {
+        return ApiResponse.success(
+                eventRepository.findByPaymentIdOrderByCreatedAtAsc(id)
+                        .stream().map(EventDto::from).toList()
+        );
     }
 
     @GetMapping("/{id}/fees")
     @Operation(summary = "Get fees for a payment")
-    public ApiResponse<List<PaymentFee>> getFees(@PathVariable UUID id) {
+    public ApiResponse<List<FeeDto>> getFees(@PathVariable UUID id) {
         return ApiResponse.success(
-                feeRepository.findByReferenceIdAndReferenceType(id, FeeReferenceType.PAYMENT));
+                feeRepository.findByReferenceIdAndReferenceType(id, FeeReferenceType.PAYMENT)
+                        .stream().map(FeeDto::from).toList()
+        );
     }
 
     @GetMapping("/{id}/refunds")
