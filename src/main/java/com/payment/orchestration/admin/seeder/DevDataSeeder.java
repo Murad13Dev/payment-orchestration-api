@@ -48,6 +48,13 @@ import com.payment.orchestration.settlement.repository.SettlementItemRepository;
 import com.payment.orchestration.settlement.repository.SettlementRepository;
 import com.payment.orchestration.shop.entity.Shop;
 import com.payment.orchestration.shop.repository.ShopRepository;
+import com.payment.orchestration.reconciliation.entity.ReconciliationImport;
+import com.payment.orchestration.reconciliation.entity.ReconciliationItem;
+import com.payment.orchestration.reconciliation.enums.MatchStatus;
+import com.payment.orchestration.reconciliation.enums.ReconciliationImportStatus;
+import com.payment.orchestration.reconciliation.enums.ReviewStatus;
+import com.payment.orchestration.reconciliation.repository.ReconciliationImportRepository;
+import com.payment.orchestration.reconciliation.repository.ReconciliationItemRepository;
 import com.payment.orchestration.webhook.merchant.entity.MerchantWebhookEvent;
 import com.payment.orchestration.webhook.merchant.enums.MerchantWebhookStatus;
 import com.payment.orchestration.webhook.merchant.repository.MerchantWebhookEventRepository;
@@ -88,11 +95,13 @@ public class DevDataSeeder implements ApplicationRunner {
     private final BlockedEmailRepository        blockedEmailRepository;
     private final BlockedCountryRepository      blockedCountryRepository;
     private final VelocityLimitRepository       velocityLimitRepository;
-    private final MerchantWebhookEventRepository webhookRepository;
-    private final ShopRepository                shopRepository;
-    private final ShopConnectorRepository       connectorRepository;
-    private final EncryptionService             encryptionService;
-    private final JdbcTemplate                  jdbc;
+    private final MerchantWebhookEventRepository    webhookRepository;
+    private final ShopRepository                    shopRepository;
+    private final ShopConnectorRepository           connectorRepository;
+    private final ReconciliationImportRepository    reconImportRepository;
+    private final ReconciliationItemRepository      reconItemRepository;
+    private final EncryptionService                 encryptionService;
+    private final JdbcTemplate                      jdbc;
 
     private final Random rng = new Random(42L);
     private int orderCounter = 1;
@@ -207,7 +216,10 @@ public class DevDataSeeder implements ApplicationRunner {
                     .build());
         }
 
-        log.info("Dev data seeded: 78 payments, 4 refunds, 3 settlements, 5 notifications, 3 disputes, 2 velocity limits");
+        // ── Reconciliation imports ────────────────────────────────────────────
+        seedReconciliation(historicSucceeded, s0.getId());
+
+        log.info("Dev data seeded: 78 payments, 4 refunds, 3 settlements, 5 notifications, 3 disputes, 2 velocity limits, 2 reconciliation imports");
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -374,6 +386,117 @@ public class DevDataSeeder implements ApplicationRunner {
         notificationRepository.save(Notification.builder()
                 .type(type).severity(severity).title(title).body(body).isRead(read)
                 .build());
+    }
+
+    private void seedReconciliation(List<Payment> succeeded, UUID shopId) {
+        // ── Import 1: Completed, some mismatches ─────────────────────────────
+        ReconciliationImport imp1 = reconImportRepository.save(ReconciliationImport.builder()
+                .providerCode("MOCK")
+                .fileName("stripe_reconciliation_may2026.csv")
+                .fileSize(8192L)
+                .status(ReconciliationImportStatus.COMPLETED)
+                .periodFrom(LocalDateTime.now().minusDays(35))
+                .periodTo(LocalDateTime.now().minusDays(16))
+                .totalRecords(20)
+                .matchedCount(15)
+                .mismatchCount(3)
+                .missingInternalCount(1)
+                .missingProviderCount(1)
+                .completedAt(LocalDateTime.now().minusDays(15))
+                .build());
+
+        int itemCount = Math.min(15, succeeded.size());
+        for (int i = 0; i < itemCount; i++) {
+            Payment p = succeeded.get(i);
+            reconItemRepository.save(ReconciliationItem.builder()
+                    .reconciliationImport(imp1)
+                    .providerRef(p.getId().toString().substring(0, 8).toUpperCase() + "-STRIPE")
+                    .providerAmount(p.getAmount())
+                    .providerCurrency(p.getCurrency())
+                    .providerStatus("SUCCESS")
+                    .internalPaymentId(p.getId())
+                    .internalAmount(p.getAmount())
+                    .internalStatus("SUCCEEDED")
+                    .matchStatus(MatchStatus.MATCHED)
+                    .reviewStatus(ReviewStatus.REVIEWED)
+                    .build());
+        }
+
+        // Amount mismatch items
+        if (succeeded.size() > 15) {
+            for (int i = 15; i < Math.min(18, succeeded.size()); i++) {
+                Payment p = succeeded.get(i);
+                reconItemRepository.save(ReconciliationItem.builder()
+                        .reconciliationImport(imp1)
+                        .providerRef(p.getId().toString().substring(0, 8).toUpperCase() + "-STRIPE")
+                        .providerAmount(p.getAmount() + 100)   // provider shows +$1 difference
+                        .providerCurrency(p.getCurrency())
+                        .providerStatus("SUCCESS")
+                        .internalPaymentId(p.getId())
+                        .internalAmount(p.getAmount())
+                        .internalStatus("SUCCEEDED")
+                        .matchStatus(MatchStatus.AMOUNT_MISMATCH)
+                        .reviewStatus(ReviewStatus.PENDING)
+                        .build());
+            }
+        }
+
+        // Missing internal (provider has it, we don't)
+        reconItemRepository.save(ReconciliationItem.builder()
+                .reconciliationImport(imp1)
+                .providerRef("STRIPE-MISSING-" + rng.nextInt(99999))
+                .providerAmount(15000L)
+                .providerCurrency("USD")
+                .providerStatus("SUCCESS")
+                .matchStatus(MatchStatus.MISSING_INTERNAL)
+                .reviewStatus(ReviewStatus.PENDING)
+                .build());
+
+        // Missing provider (we have it, provider doesn't)
+        if (!succeeded.isEmpty()) {
+            Payment mp = succeeded.get(succeeded.size() - 1);
+            reconItemRepository.save(ReconciliationItem.builder()
+                    .reconciliationImport(imp1)
+                    .providerRef(null)
+                    .internalPaymentId(mp.getId())
+                    .internalAmount(mp.getAmount())
+                    .internalStatus("SUCCEEDED")
+                    .matchStatus(MatchStatus.MISSING_PROVIDER)
+                    .reviewStatus(ReviewStatus.PENDING)
+                    .build());
+        }
+
+        // ── Import 2: Recent, fully matched ──────────────────────────────────
+        ReconciliationImport imp2 = reconImportRepository.save(ReconciliationImport.builder()
+                .providerCode("MOCK")
+                .fileName("stripe_reconciliation_june2026.csv")
+                .fileSize(5120L)
+                .status(ReconciliationImportStatus.COMPLETED)
+                .periodFrom(LocalDateTime.now().minusDays(14))
+                .periodTo(LocalDateTime.now().minusDays(1))
+                .totalRecords(8)
+                .matchedCount(8)
+                .mismatchCount(0)
+                .missingInternalCount(0)
+                .missingProviderCount(0)
+                .completedAt(LocalDateTime.now().minusHours(2))
+                .build());
+
+        List<Payment> recent = succeeded.subList(Math.max(0, succeeded.size() - 8), succeeded.size());
+        for (Payment p : recent) {
+            reconItemRepository.save(ReconciliationItem.builder()
+                    .reconciliationImport(imp2)
+                    .providerRef(p.getId().toString().substring(0, 8).toUpperCase() + "-STR")
+                    .providerAmount(p.getAmount())
+                    .providerCurrency(p.getCurrency())
+                    .providerStatus("SUCCESS")
+                    .internalPaymentId(p.getId())
+                    .internalAmount(p.getAmount())
+                    .internalStatus("SUCCEEDED")
+                    .matchStatus(MatchStatus.MATCHED)
+                    .reviewStatus(ReviewStatus.REVIEWED)
+                    .build());
+        }
     }
 
     private <T> T pick(T[] arr) { return arr[rng.nextInt(arr.length)]; }
