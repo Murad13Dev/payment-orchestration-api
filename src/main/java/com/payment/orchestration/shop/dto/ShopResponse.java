@@ -25,13 +25,14 @@ public class ShopResponse {
     private String     webhookUrl;
     private ShopStatus status;
 
+    /** e.g. "sk_a1b2c3d4****" — prefix is always plain text, encrypted key is never sent */
     private String signingKeyMasked;
+
+    /** Only present at creation and regeneration time */
     private String signingKeyPlaintext;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
-
-    private static final int MASK_VISIBLE_CHARS = 12;
 
     public static ShopResponse from(Shop shop, String signingKeyPlaintext) {
         var be = shop.getMerchant().getBusinessEntity();
@@ -46,15 +47,14 @@ public class ShopResponse {
                 .returnUrl(shop.getReturnUrl())
                 .webhookUrl(shop.getWebhookUrl())
                 .status(shop.getStatus())
-                .signingKeyMasked(maskKey(shop.getSigningKey()))
+                .signingKeyMasked(maskFromPrefix(shop.getSigningKeyPrefix()))
                 .signingKeyPlaintext(signingKeyPlaintext)
                 .createdAt(shop.getCreatedAt())
                 .updatedAt(shop.getUpdatedAt())
                 .build();
     }
 
-    private static String maskKey(String key) {
-        if (key == null || key.length() <= MASK_VISIBLE_CHARS) return key;
-        return key.substring(0, MASK_VISIBLE_CHARS) + "****";
+    private static String maskFromPrefix(String prefix) {
+        return (prefix != null ? prefix : "sk_") + "****";
     }
 }

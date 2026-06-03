@@ -48,8 +48,13 @@ public class Shop {
     @Column(length = 500)
     private String webhookUrl;
 
+    // AES-256-GCM encrypted signing key
     @Column(nullable = false)
     private String signingKey;
+
+    // First 12 chars of the plain-text key — safe to display in UI
+    @Column(length = 20)
+    private String signingKeyPrefix;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

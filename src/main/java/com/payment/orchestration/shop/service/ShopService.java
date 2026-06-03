@@ -2,6 +2,7 @@ package com.payment.orchestration.shop.service;
 
 import com.payment.orchestration.common.exception.BusinessException;
 import com.payment.orchestration.common.exception.ErrorCode;
+import com.payment.orchestration.common.util.EncryptionService;
 import com.payment.orchestration.common.response.PageResponse;
 import com.payment.orchestration.merchant.entity.Merchant;
 import com.payment.orchestration.merchant.repository.MerchantRepository;
@@ -37,6 +38,7 @@ public class ShopService {
     private final ShopProcessingSettingsRepository processingSettingsRepository;
     private final ShopCheckoutSettingsRepository   checkoutSettingsRepository;
     private final AuditLogService                  auditLogService;
+    private final EncryptionService                encryptionService;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -45,7 +47,9 @@ public class ShopService {
         Merchant merchant = merchantRepository.findById(request.getMerchantId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.MERCHANT_NOT_FOUND));
 
-        String signingKey = generateSigningKey();
+        String plainKey   = generateSigningKey();
+        String prefix     = plainKey.substring(0, 12);
+        String encrypted  = encryptionService.encrypt(plainKey);
 
         Shop shop = shopRepository.save(Shop.builder()
                 .merchant(merchant)
@@ -55,7 +59,8 @@ public class ShopService {
                 .addressCountry(request.getAddressCountry())
                 .returnUrl(request.getReturnUrl())
                 .webhookUrl(request.getWebhookUrl())
-                .signingKey(signingKey)
+                .signingKey(encrypted)
+                .signingKeyPrefix(prefix)
                 .status(ShopStatus.ACTIVE)
                 .build());
 
@@ -64,7 +69,7 @@ public class ShopService {
 
         auditLogService.log(AuditEntityType.SHOP, shop.getId(),
                 AuditAction.CREATE, "Shop created: " + request.getName());
-        return ShopResponse.from(shop, signingKey);
+        return ShopResponse.from(shop, plainKey);
     }
 
     @Transactional(readOnly = true)
@@ -109,12 +114,15 @@ public class ShopService {
     @Transactional
     public ShopResponse regenerateSigningKey(UUID id) {
         Shop shop = findOrThrow(id);
-        String newKey = generateSigningKey();
-        shop.setSigningKey(newKey);
+        String plainKey  = generateSigningKey();
+        String prefix    = plainKey.substring(0, 12);
+        String encrypted = encryptionService.encrypt(plainKey);
+        shop.setSigningKey(encrypted);
+        shop.setSigningKeyPrefix(prefix);
         shopRepository.save(shop);
         auditLogService.log(AuditEntityType.SHOP, id,
                 AuditAction.SIGNING_KEY_REGENERATED, "Signing key regenerated for shop: " + shop.getName());
-        return ShopResponse.from(shop, newKey);
+        return ShopResponse.from(shop, plainKey);
     }
 
     private Shop findOrThrow(UUID id) {
