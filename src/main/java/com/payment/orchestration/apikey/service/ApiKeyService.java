@@ -1,0 +1,106 @@
+package com.payment.orchestration.apikey.service;
+
+import com.payment.orchestration.apikey.dto.ApiKeyResponse;
+import com.payment.orchestration.apikey.dto.ApiKeyStatusUpdateRequest;
+import com.payment.orchestration.apikey.dto.CreateApiKeyRequest;
+import com.payment.orchestration.apikey.entity.ShopApiKey;
+import com.payment.orchestration.apikey.enums.ApiKeyStatus;
+import com.payment.orchestration.apikey.repository.ShopApiKeyRepository;
+import com.payment.orchestration.auditlog.enums.AuditAction;
+import com.payment.orchestration.auditlog.enums.AuditEntityType;
+import com.payment.orchestration.auditlog.service.AuditLogService;
+import com.payment.orchestration.common.exception.BusinessException;
+import com.payment.orchestration.common.exception.ErrorCode;
+import com.payment.orchestration.common.response.PageResponse;
+import com.payment.orchestration.shop.repository.ShopRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.HexFormat;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class ApiKeyService {
+
+    private static final int    KEY_BYTES  = 32;
+    private static final String KEY_PREFIX = "sk_";
+    private static final int    PREFIX_LEN = 12;
+
+    private final ShopApiKeyRepository apiKeyRepository;
+    private final ShopRepository       shopRepository;
+    private final AuditLogService      auditLogService;
+    private final SecureRandom         secureRandom = new SecureRandom();
+
+    @Transactional
+    public ApiKeyResponse create(CreateApiKeyRequest request) {
+        var shop = shopRepository.findById(request.getShopId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.SHOP_NOT_FOUND));
+
+        String fullKey   = generateKey();
+        String prefix    = fullKey.substring(0, PREFIX_LEN);
+        String hash      = sha256Hex(fullKey);
+
+        ShopApiKey apiKey = ShopApiKey.builder()
+                .shop(shop)
+                .name(request.getName())
+                .keyPrefix(prefix)
+                .secretHash(hash)
+                .status(ApiKeyStatus.ACTIVE)
+                .build();
+
+        ApiKeyResponse response = ApiKeyResponse.from(apiKeyRepository.save(apiKey), fullKey);
+        auditLogService.log(AuditEntityType.API_KEY, apiKey.getId(),
+                AuditAction.CREATE, "API key created: " + request.getName());
+        return response;
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ApiKeyResponse> list(UUID shopId, ApiKeyStatus status, Pageable pageable) {
+        return PageResponse.from(
+                apiKeyRepository.findAllWithFilters(shopId, status, pageable)
+                        .map(k -> ApiKeyResponse.from(k, null))
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public ApiKeyResponse getById(UUID id) {
+        return ApiKeyResponse.from(findOrThrow(id), null);
+    }
+
+    @Transactional
+    public ApiKeyResponse updateStatus(UUID id, ApiKeyStatusUpdateRequest request) {
+        ShopApiKey key = findOrThrow(id);
+        key.setStatus(request.getStatus());
+        ApiKeyResponse response = ApiKeyResponse.from(apiKeyRepository.save(key), null);
+        auditLogService.log(AuditEntityType.API_KEY, id,
+                AuditAction.STATUS_CHANGED, "API key status changed to: " + request.getStatus());
+        return response;
+    }
+
+    private ShopApiKey findOrThrow(UUID id) {
+        return apiKeyRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.API_KEY_NOT_FOUND));
+    }
+
+    private String generateKey() {
+        byte[] bytes = new byte[KEY_BYTES];
+        secureRandom.nextBytes(bytes);
+        return KEY_PREFIX + HexFormat.of().formatHex(bytes);
+    }
+
+    private String sha256Hex(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(input.getBytes());
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
+        }
+    }
+}

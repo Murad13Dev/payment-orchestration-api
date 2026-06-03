@@ -1,0 +1,27 @@
+package com.payment.orchestration.shop.repository;
+
+import com.payment.orchestration.shop.entity.Shop;
+import com.payment.orchestration.shop.enums.ShopStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.UUID;
+
+public interface ShopRepository extends JpaRepository<Shop, UUID> {
+
+    @Query("""
+            SELECT s FROM Shop s
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity be
+            WHERE (:merchantId IS NULL OR m.id = :merchantId)
+              AND (:status IS NULL OR s.status = :status)
+              AND (:search IS NULL OR LOWER(s.name) LIKE LOWER(CONCAT('%', :search, '%')))
+            """)
+    Page<Shop> findAllWithFilters(@Param("merchantId") UUID merchantId,
+                                  @Param("status") ShopStatus status,
+                                  @Param("search") String search,
+                                  Pageable pageable);
+}

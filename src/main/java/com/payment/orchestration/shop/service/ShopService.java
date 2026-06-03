@@ -1,0 +1,123 @@
+package com.payment.orchestration.shop.service;
+
+import com.payment.orchestration.common.exception.BusinessException;
+import com.payment.orchestration.common.exception.ErrorCode;
+import com.payment.orchestration.common.response.PageResponse;
+import com.payment.orchestration.merchant.entity.Merchant;
+import com.payment.orchestration.merchant.repository.MerchantRepository;
+import com.payment.orchestration.shop.dto.CreateShopRequest;
+import com.payment.orchestration.shop.dto.ShopResponse;
+import com.payment.orchestration.shop.dto.ShopStatusUpdateRequest;
+import com.payment.orchestration.shop.dto.UpdateShopRequest;
+import com.payment.orchestration.shop.entity.Shop;
+import com.payment.orchestration.shop.enums.ShopStatus;
+import com.payment.orchestration.auditlog.enums.AuditAction;
+import com.payment.orchestration.auditlog.enums.AuditEntityType;
+import com.payment.orchestration.auditlog.service.AuditLogService;
+import com.payment.orchestration.shop.entity.ShopCheckoutSettings;
+import com.payment.orchestration.shop.entity.ShopProcessingSettings;
+import com.payment.orchestration.shop.repository.ShopCheckoutSettingsRepository;
+import com.payment.orchestration.shop.repository.ShopProcessingSettingsRepository;
+import com.payment.orchestration.shop.repository.ShopRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.security.SecureRandom;
+import java.util.HexFormat;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class ShopService {
+
+    private final ShopRepository                   shopRepository;
+    private final MerchantRepository               merchantRepository;
+    private final ShopProcessingSettingsRepository processingSettingsRepository;
+    private final ShopCheckoutSettingsRepository   checkoutSettingsRepository;
+    private final AuditLogService                  auditLogService;
+
+    private final SecureRandom secureRandom = new SecureRandom();
+
+    @Transactional
+    public ShopResponse create(CreateShopRequest request) {
+        Merchant merchant = merchantRepository.findById(request.getMerchantId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.MERCHANT_NOT_FOUND));
+
+        String signingKey = generateSigningKey();
+
+        Shop shop = shopRepository.save(Shop.builder()
+                .merchant(merchant)
+                .name(request.getName())
+                .description(request.getDescription())
+                .url(request.getUrl())
+                .signingKey(signingKey)
+                .status(ShopStatus.ACTIVE)
+                .build());
+
+        processingSettingsRepository.save(ShopProcessingSettings.defaultFor(shop));
+        checkoutSettingsRepository.save(ShopCheckoutSettings.defaultFor(shop));
+
+        auditLogService.log(AuditEntityType.SHOP, shop.getId(),
+                AuditAction.CREATE, "Shop created: " + request.getName());
+        return ShopResponse.from(shop, signingKey);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ShopResponse> list(UUID merchantId, ShopStatus status,
+                                           String search, Pageable pageable) {
+        return PageResponse.from(
+                shopRepository.findAllWithFilters(merchantId, status, search, pageable)
+                        .map(s -> ShopResponse.from(s, null))
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public ShopResponse getById(UUID id) {
+        return ShopResponse.from(findOrThrow(id), null);
+    }
+
+    @Transactional
+    public ShopResponse update(UUID id, UpdateShopRequest request) {
+        Shop shop = findOrThrow(id);
+        shop.setName(request.getName());
+        shop.setDescription(request.getDescription());
+        shop.setUrl(request.getUrl());
+        ShopResponse response = ShopResponse.from(shopRepository.save(shop), null);
+        auditLogService.log(AuditEntityType.SHOP, id, AuditAction.UPDATE, "Shop updated: " + request.getName());
+        return response;
+    }
+
+    @Transactional
+    public ShopResponse updateStatus(UUID id, ShopStatusUpdateRequest request) {
+        Shop shop = findOrThrow(id);
+        shop.setStatus(request.getStatus());
+        ShopResponse response = ShopResponse.from(shopRepository.save(shop), null);
+        auditLogService.log(AuditEntityType.SHOP, id,
+                AuditAction.STATUS_CHANGED, "Shop status changed to: " + request.getStatus());
+        return response;
+    }
+
+    @Transactional
+    public ShopResponse regenerateSigningKey(UUID id) {
+        Shop shop = findOrThrow(id);
+        String newKey = generateSigningKey();
+        shop.setSigningKey(newKey);
+        shopRepository.save(shop);
+        auditLogService.log(AuditEntityType.SHOP, id,
+                AuditAction.SIGNING_KEY_REGENERATED, "Signing key regenerated for shop: " + shop.getName());
+        return ShopResponse.from(shop, newKey);
+    }
+
+    private Shop findOrThrow(UUID id) {
+        return shopRepository.findById(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.SHOP_NOT_FOUND));
+    }
+
+    private String generateSigningKey() {
+        byte[] bytes = new byte[32];
+        secureRandom.nextBytes(bytes);
+        return "sk_" + HexFormat.of().formatHex(bytes);
+    }
+}

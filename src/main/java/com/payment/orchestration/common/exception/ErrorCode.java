@@ -1,0 +1,54 @@
+package com.payment.orchestration.common.exception;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+
+    // Auth
+    INVALID_CREDENTIALS("AUTH_001", "Invalid email or password", HttpStatus.UNAUTHORIZED),
+    INVALID_2FA_CODE("AUTH_002", "Invalid or expired 2FA code", HttpStatus.UNAUTHORIZED),
+    TOKEN_EXPIRED("AUTH_003", "Token has expired", HttpStatus.UNAUTHORIZED),
+    TOKEN_INVALID("AUTH_004", "Token is invalid", HttpStatus.UNAUTHORIZED),
+    ACCESS_DENIED("AUTH_005", "Access denied", HttpStatus.FORBIDDEN),
+    USER_DISABLED("AUTH_006", "User account is disabled", HttpStatus.FORBIDDEN),
+    TWO_FA_NOT_CONFIGURED("AUTH_007", "2FA is not configured for this account", HttpStatus.BAD_REQUEST),
+
+    // Common
+    RESOURCE_NOT_FOUND("COMMON_001", "Resource not found", HttpStatus.NOT_FOUND),
+    DUPLICATE_ENTRY("COMMON_002", "Resource already exists", HttpStatus.CONFLICT),
+    VALIDATION_ERROR("COMMON_003", "Validation failed", HttpStatus.BAD_REQUEST),
+    INVALID_STATUS_TRANSITION("COMMON_004", "Invalid status transition", HttpStatus.BAD_REQUEST),
+
+    // Business Entity
+    BUSINESS_ENTITY_NOT_FOUND("BE_001", "Business entity not found", HttpStatus.NOT_FOUND),
+
+    // Merchant
+    MERCHANT_NOT_FOUND("MERCHANT_001", "Merchant not found", HttpStatus.NOT_FOUND),
+
+    // Provider
+    PROVIDER_NOT_FOUND("PROVIDER_001", "Provider not found", HttpStatus.NOT_FOUND),
+
+    // Terminal
+    TERMINAL_NOT_FOUND("TERMINAL_001", "Terminal not found", HttpStatus.NOT_FOUND),
+
+    // Shop
+    SHOP_NOT_FOUND("SHOP_001", "Shop not found", HttpStatus.NOT_FOUND),
+    SIGNING_KEY_GENERATION_FAILED("SHOP_002", "Failed to generate signing key", HttpStatus.INTERNAL_SERVER_ERROR),
+
+    // Connector
+    CONNECTOR_NOT_FOUND("CONNECTOR_001", "Connector not found", HttpStatus.NOT_FOUND),
+
+    // Checkout Option
+    CHECKOUT_OPTION_NOT_FOUND("CHECKOUT_001", "Checkout option not found", HttpStatus.NOT_FOUND),
+
+    // API Key
+    API_KEY_NOT_FOUND("APIKEY_001", "API key not found", HttpStatus.NOT_FOUND);
+
+    private final String code;
+    private final String message;
+    private final HttpStatus httpStatus;
+}

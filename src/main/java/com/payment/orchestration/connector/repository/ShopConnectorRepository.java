@@ -1,0 +1,43 @@
+package com.payment.orchestration.connector.repository;
+
+import com.payment.orchestration.connector.entity.ShopConnector;
+import com.payment.orchestration.connector.enums.ConnectorStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public interface ShopConnectorRepository extends JpaRepository<ShopConnector, UUID> {
+
+    @Query("""
+            SELECT c FROM ShopConnector c
+            JOIN FETCH c.shop s
+            JOIN FETCH c.pspTerminal t
+            JOIN FETCH t.provider p
+            JOIN FETCH p.businessEntity
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity
+            WHERE (:shopId IS NULL OR s.id = :shopId)
+              AND (:status IS NULL OR c.status = :status)
+            """)
+    Page<ShopConnector> findAllWithFilters(@Param("shopId") UUID shopId,
+                                           @Param("status") ConnectorStatus status,
+                                           Pageable pageable);
+
+    @Query("""
+            SELECT c FROM ShopConnector c
+            LEFT JOIN FETCH c.filters
+            JOIN FETCH c.shop s
+            JOIN FETCH c.pspTerminal t
+            JOIN FETCH t.provider p
+            JOIN FETCH p.businessEntity
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity
+            WHERE c.id = :id
+            """)
+    Optional<ShopConnector> findByIdWithFilters(@Param("id") UUID id);
+}
