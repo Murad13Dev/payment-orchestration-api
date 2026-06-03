@@ -95,6 +95,7 @@ public class DevDataSeeder implements ApplicationRunner {
     private final JdbcTemplate                  jdbc;
 
     private final Random rng = new Random(42L);
+    private int orderCounter = 1;
 
     @Override
     @Transactional
@@ -191,14 +192,16 @@ public class DevDataSeeder implements ApplicationRunner {
                     "Duplicate charge", "CHG-20260520-003");
         }
 
-        // ── Dead-letter webhook events ────────────────────────────────────────
-        for (int i = 0; i < 3; i++) {
+        // ── Dead-letter webhook events (use real payment IDs) ─────────────────
+        List<Payment> wbPayments = new ArrayList<>(historicSucceeded.subList(0,
+                Math.min(3, historicSucceeded.size())));
+        for (Payment wp : wbPayments) {
             webhookRepository.save(MerchantWebhookEvent.builder()
-                    .paymentId(UUID.randomUUID())
+                    .paymentId(wp.getId())
                     .shopId(s0.getId())
                     .eventType("PAYMENT_SUCCEEDED")
                     .webhookUrl("https://acme.com/webhook")
-                    .payload("{\"eventType\":\"PAYMENT_SUCCEEDED\",\"status\":\"SUCCEEDED\"}")
+                    .payload("{\"eventType\":\"PAYMENT_SUCCEEDED\",\"paymentId\":\"" + wp.getId() + "\"}")
                     .status(MerchantWebhookStatus.DEAD_LETTER)
                     .attemptCount(3).maxAttempts(3)
                     .build());
@@ -224,7 +227,7 @@ public class DevDataSeeder implements ApplicationRunner {
 
             Payment p = paymentRepository.save(Payment.builder()
                     .shop(shop)
-                    .merchantOrderId("ORD-" + String.format("%06d", paymentRepository.count() + i + 1))
+                    .merchantOrderId("ORD-" + String.format("%06d", orderCounter++))
                     .amount(amount)
                     .currency(currency)
                     .status(status)

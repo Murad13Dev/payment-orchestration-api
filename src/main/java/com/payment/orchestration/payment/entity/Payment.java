@@ -102,7 +102,7 @@ public class Payment {
     private RiskDecision riskDecision;
 
     @Convert(converter = com.payment.orchestration.common.converter.JsonMapConverter.class)
-    @Column(columnDefinition = "JSONB")
+    @Column(columnDefinition = "TEXT")
     private Map<String, Object> metadata;
 
     @Column(nullable = false, updatable = false)

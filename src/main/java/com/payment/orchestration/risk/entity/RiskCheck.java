@@ -32,7 +32,7 @@ public class RiskCheck {
     private RiskDecision riskDecision;
 
     @Convert(converter = JsonMapConverter.class)
-    @Column(columnDefinition = "JSONB")
+    @Column(columnDefinition = "TEXT")
     private Map<String, Object> triggeredRules;
 
     @Column(nullable = false, updatable = false)

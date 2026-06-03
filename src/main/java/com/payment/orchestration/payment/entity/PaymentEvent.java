@@ -40,7 +40,7 @@ public class PaymentEvent {
     private PaymentEventActor actor = PaymentEventActor.SYSTEM;
 
     @Convert(converter = com.payment.orchestration.common.converter.JsonMapConverter.class)
-    @Column(columnDefinition = "JSONB")
+    @Column(columnDefinition = "TEXT")
     private Map<String, Object> metadata;
 
     @Column(nullable = false, updatable = false)

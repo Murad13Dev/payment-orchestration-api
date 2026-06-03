@@ -71,7 +71,7 @@ public class Withdrawal {
     private PspTerminal selectedTerminal;
 
     @Convert(converter = JsonMapConverter.class)
-    @Column(columnDefinition = "JSONB")
+    @Column(columnDefinition = "TEXT")
     private Map<String, Object> metadata;
 
     @Column(nullable = false, updatable = false)
