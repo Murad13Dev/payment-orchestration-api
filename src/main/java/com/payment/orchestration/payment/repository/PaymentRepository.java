@@ -28,6 +28,20 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
                                         Pageable pageable);
 
     @Query("""
+            SELECT p FROM Payment p
+            JOIN FETCH p.shop
+            WHERE (:shopId IS NULL OR p.shop.id = :shopId)
+              AND (:status IS NULL OR p.status = :status)
+              AND (:currency IS NULL OR p.currency = :currency)
+            ORDER BY p.createdAt DESC
+            """)
+    org.springframework.data.domain.Page<Payment> findAllForAdmin(
+            @Param("shopId") UUID shopId,
+            @Param("status") PaymentStatus status,
+            @Param("currency") String currency,
+            org.springframework.data.domain.Pageable pageable);
+
+    @Query("""
             SELECT p.status, COUNT(p)
             FROM Payment p
             WHERE p.createdAt >= :dayStart
