@@ -3,7 +3,7 @@ spring:
     name: payment-orchestration-api
 
   datasource:
-    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:payment_orchestration}
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/${DB_NAME:payment_orchestration}
     username: ${DB_USERNAME:payment_user}
     password: ${DB_PASSWORD:payment_pass}
     driver-class-name: org.postgresql.Driver

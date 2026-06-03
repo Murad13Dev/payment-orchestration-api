@@ -38,7 +38,7 @@ public class TotpConfig {
 
     @Bean
     public QrDataFactory qrDataFactory() {
-        return new QrDataFactory();
+        return new QrDataFactory(HashingAlgorithm.SHA1, 6, 30);
     }
 
     @Bean

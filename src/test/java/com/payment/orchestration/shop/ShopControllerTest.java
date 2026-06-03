@@ -6,6 +6,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.Map;
 
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -119,9 +120,6 @@ class ShopControllerTest extends BaseIntegrationTest {
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        String oldMasked = objectMapper.readTree(create.getResponse().getContentAsString())
-                .path("data").path("signingKeyMasked").asText();
-
         MvcResult regen = POST("/api/shops/" + id + "/signing-key/regenerate", null).andReturn();
         String newPlaintext = objectMapper.readTree(regen.getResponse().getContentAsString())
                 .path("data").path("signingKeyPlaintext").asText();
@@ -167,14 +165,5 @@ class ShopControllerTest extends BaseIntegrationTest {
                 .andExpect(jsonPath("$.data.defaultLanguage").value("az"))
                 .andExpect(jsonPath("$.data.allowedPaymentMethods", hasItems("CARD", "BANK_TRANSFER")))
                 .andExpect(jsonPath("$.data.webhookUrl").value("https://webhook.test/notify"));
-    }
-
-    private <T> org.hamcrest.Matcher<T> startsWith(String prefix) {
-        return org.hamcrest.Matchers.startsWith(prefix);
-    }
-
-    private <T> org.hamcrest.Matcher<T> assertThat(T actual, org.hamcrest.Matcher<T> matcher) {
-        org.hamcrest.MatcherAssert.assertThat(actual, matcher);
-        return matcher;
     }
 }

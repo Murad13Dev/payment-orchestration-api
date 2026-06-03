@@ -39,7 +39,7 @@ public class CheckoutOptionAdditionalField {
 
     private String placeholder;
 
-    @Column(nullable = false)
+    @Column(name = "is_required", nullable = false)
     @Builder.Default
     private boolean required = false;
 

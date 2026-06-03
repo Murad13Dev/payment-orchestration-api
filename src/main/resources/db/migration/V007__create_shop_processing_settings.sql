@@ -2,7 +2,7 @@ CREATE TABLE shop_processing_settings
 (
     id               UUID PRIMARY KEY         DEFAULT gen_random_uuid(),
     shop_id          UUID           NOT NULL REFERENCES shops (id),
-    default_currency CHAR(3)        NOT NULL DEFAULT 'USD',
+    default_currency VARCHAR(3)     NOT NULL DEFAULT 'USD',
     min_amount       NUMERIC(19, 4),
     max_amount       NUMERIC(19, 4),
     capture_mode     VARCHAR(50)    NOT NULL DEFAULT 'AUTO',
