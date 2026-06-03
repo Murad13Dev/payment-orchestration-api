@@ -1,7 +1,10 @@
 package com.payment.orchestration.businessentity.entity;
 
 import com.payment.orchestration.businessentity.enums.BusinessEntityStatus;
+import com.payment.orchestration.businessentity.enums.EntityType;
 import com.payment.orchestration.businessentity.enums.RegistrationFlow;
+import com.payment.orchestration.merchant.entity.Merchant;
+import com.payment.orchestration.provider.entity.Provider;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
@@ -26,6 +29,10 @@ public class BusinessEntity {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EntityType entityType;
+
     @Column(nullable = false)
     private String name;
 
@@ -33,20 +40,15 @@ public class BusinessEntity {
     private RegistrationFlow registrationFlow;
 
     private String registrationNo;
-
     private String registryName;
-
     private LocalDate registrationDate;
 
     @Column(length = 2)
     private String country;
 
     private String registeredAddress;
-
     private String contactEmail;
-
     private String businessEmail;
-
     private String contactPhone;
 
     @Column(length = 3)
@@ -57,6 +59,13 @@ public class BusinessEntity {
     @Column(nullable = false)
     @Builder.Default
     private BusinessEntityStatus status = BusinessEntityStatus.ACTIVE;
+
+    // Optional child references — used for unified listing
+    @OneToOne(mappedBy = "businessEntity", fetch = FetchType.LAZY)
+    private Merchant merchant;
+
+    @OneToOne(mappedBy = "businessEntity", fetch = FetchType.LAZY)
+    private Provider provider;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

@@ -10,6 +10,8 @@ import com.payment.orchestration.common.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -22,33 +24,39 @@ public class AuditLogService {
     private final SecurityUtils      securityUtils;
     private final ObjectMapper       objectMapper;
 
-    // Standard call from authenticated context
     public void log(AuditEntityType entityType, UUID entityId,
                     AuditAction action, String description) {
-        var principal = securityUtils.getCurrentPrincipal();
-        persist(principal.getId(), principal.getEmail(),
-                entityType, entityId.toString(), action, description, null);
+        try {
+            var principal = securityUtils.getCurrentPrincipal();
+            persist(principal.getId(), principal.getEmail(),
+                    entityType, entityId.toString(), action, description, null);
+        } catch (Exception e) {
+            log.warn("Audit log skipped (no principal or persist error): {}/{}", entityType, action);
+        }
     }
 
-    // With structured changes object
     public void log(AuditEntityType entityType, UUID entityId,
                     AuditAction action, String description, Object changes) {
-        var principal = securityUtils.getCurrentPrincipal();
-        persist(principal.getId(), principal.getEmail(),
-                entityType, entityId.toString(), action, description, serialize(changes));
+        try {
+            var principal = securityUtils.getCurrentPrincipal();
+            persist(principal.getId(), principal.getEmail(),
+                    entityType, entityId.toString(), action, description, serialize(changes));
+        } catch (Exception e) {
+            log.warn("Audit log skipped: {}/{}", entityType, action);
+        }
     }
 
-    // Explicit actor — used for login where security context is not yet set
     public void log(UUID actorId, String actorEmail,
                     AuditEntityType entityType, UUID entityId,
                     AuditAction action, String description) {
-        persist(actorId, actorEmail,
-                entityType, entityId.toString(), action, description, null);
+        persist(actorId, actorEmail, entityType, entityId.toString(), action, description, null);
     }
 
-    private void persist(UUID actorId, String actorEmail,
-                         AuditEntityType entityType, String entityId,
-                         AuditAction action, String description, String changes) {
+    // REQUIRES_NEW: runs in its own transaction so failures here never roll back the caller
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void persist(UUID actorId, String actorEmail,
+                        AuditEntityType entityType, String entityId,
+                        AuditAction action, String description, String changes) {
         try {
             auditLogRepository.save(AuditLog.builder()
                     .actorId(actorId)

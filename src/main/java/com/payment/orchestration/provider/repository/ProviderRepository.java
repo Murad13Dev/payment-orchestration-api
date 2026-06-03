@@ -9,9 +9,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public interface ProviderRepository extends JpaRepository<Provider, UUID> {
+
+    @Query("SELECT p FROM Provider p JOIN FETCH p.businessEntity WHERE p.businessEntity.id = :beId")
+    Optional<Provider> findByBusinessEntityId(@Param("beId") UUID beId);
 
     @Query("""
             SELECT p FROM Provider p

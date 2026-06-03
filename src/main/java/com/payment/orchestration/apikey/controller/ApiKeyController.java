@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api-keys")
+@RequestMapping("/admin/api-keys")
 @RequiredArgsConstructor
 public class ApiKeyController {
 

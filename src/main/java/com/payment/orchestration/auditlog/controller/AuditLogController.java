@@ -24,7 +24,7 @@ import java.util.ArrayList;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/audit-logs")
+@RequestMapping("/admin/audit-logs")
 @RequiredArgsConstructor
 public class AuditLogController {
 

@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/connectors")
+@RequestMapping("/admin/connectors")
 @RequiredArgsConstructor
 public class ConnectorController {
 
