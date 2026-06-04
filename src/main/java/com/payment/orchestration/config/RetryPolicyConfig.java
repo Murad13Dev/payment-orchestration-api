@@ -3,6 +3,7 @@ package com.payment.orchestration.config;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
@@ -19,6 +20,7 @@ public class RetryPolicyConfig {
      * RestClient used by MerchantWebhookService to deliver webhook callbacks.
      * Configured with connect and read timeouts from app.retry.webhook.*
      */
+    @Primary
     @Bean("webhookRestClient")
     public RestClient webhookRestClient() {
         return buildRestClient(

@@ -18,7 +18,6 @@ import com.payment.orchestration.shop.entity.Shop;
 import com.payment.orchestration.shop.repository.ShopRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -42,7 +41,6 @@ public class MerchantOnboardingService {
     private final ShopApiKeyRepository apiKeyRepository;
     private final AuditLogService     auditLogService;
 
-    @Qualifier("webhookRestClient")
     private final RestClient          webhookRestClient;
 
     @Transactional

@@ -20,7 +20,6 @@ import com.payment.orchestration.notification.service.NotificationService;
 import com.payment.orchestration.webhook.merchant.repository.MerchantWebhookEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,7 +51,6 @@ public class MerchantWebhookService {
     private final RetryPolicyProperties          retryPolicy;
     private final NotificationService            notificationService;
 
-    @Qualifier("webhookRestClient")
     private final RestClient restClient;
 
     // -------------------------------------------------------------------------
