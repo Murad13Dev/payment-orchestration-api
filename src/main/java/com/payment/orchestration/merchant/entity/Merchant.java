@@ -1,6 +1,7 @@
 package com.payment.orchestration.merchant.entity;
 
 import com.payment.orchestration.businessentity.entity.BusinessEntity;
+import com.payment.orchestration.merchant.enums.MerchantOnboardingStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
@@ -32,6 +33,24 @@ public class Merchant {
 
     @Column(length = 4)
     private String mcc;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    @Builder.Default
+    private MerchantOnboardingStatus onboardingStatus = MerchantOnboardingStatus.DRAFT;
+
+    @Column(length = 255)
+    private String technicalContactName;
+
+    @Column(length = 255)
+    private String technicalContactEmail;
+
+    @Column(length = 50)
+    private String technicalContactPhone;
+
+    private LocalDateTime webhookValidatedAt;
+
+    private LocalDateTime goLiveAt;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

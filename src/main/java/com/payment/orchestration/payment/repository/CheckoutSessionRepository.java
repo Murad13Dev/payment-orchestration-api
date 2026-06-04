@@ -2,6 +2,7 @@ package com.payment.orchestration.payment.repository;
 
 import com.payment.orchestration.payment.entity.CheckoutSession;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -24,4 +25,12 @@ public interface CheckoutSessionRepository extends JpaRepository<CheckoutSession
               AND s.expiresAt <= :now
             """)
     List<CheckoutSession> findExpired(@Param("now") LocalDateTime now);
+
+    @Modifying
+    @Query("""
+            DELETE FROM CheckoutSession s
+            WHERE s.createdAt < :cutoff
+              AND s.status <> com.payment.orchestration.payment.enums.CheckoutSessionStatus.ACTIVE
+            """)
+    int deleteArchivedOlderThan(@Param("cutoff") LocalDateTime cutoff);
 }

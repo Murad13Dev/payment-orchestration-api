@@ -5,6 +5,7 @@ import com.payment.orchestration.payment.entity.PaymentAttempt;
 import com.payment.orchestration.payment.entity.Withdrawal;
 import com.payment.orchestration.payment.entity.WithdrawalAttempt;
 import com.payment.orchestration.payment.enums.PaymentAttemptStatus;
+import com.payment.orchestration.payment.enums.PaymentErrorCode;
 
 import java.util.Map;
 
@@ -52,6 +53,25 @@ public interface PaymentProviderAdapter {
      * Maps a provider-specific status string to an internal {@link PaymentAttemptStatus}.
      */
     PaymentAttemptStatus mapStatus(String providerStatus);
+
+    /**
+     * Maps a provider-specific error code to an internal {@link PaymentErrorCode}.
+     * Return {@link PaymentErrorCode#UNKNOWN_PROVIDER_ERROR} if the code is unrecognized.
+     * Never return null.
+     */
+    PaymentErrorCode mapErrorCode(String providerErrorCode);
+
+    /**
+     * Queries the provider for the current status of a previously submitted payment.
+     * Used by the Manual Operations Panel to refresh stuck payments.
+     *
+     * @return the current result from the provider, or null if this provider does not
+     *         support status queries (the operation is then a no-op).
+     */
+    default ProviderPaymentResult checkPaymentStatus(String providerPaymentRef,
+                                                     ProviderCredentials credentials) {
+        return null; // not supported by default; adapters override if PSP provides a status API
+    }
 
     /**
      * Sends a withdrawal/payout request to the provider.

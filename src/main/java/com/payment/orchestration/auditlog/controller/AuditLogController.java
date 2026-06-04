@@ -10,10 +10,12 @@ import com.payment.orchestration.common.response.PageResponse;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import com.payment.orchestration.common.util.PageUtils;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -26,6 +28,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/admin/audit-logs")
 @RequiredArgsConstructor
+@PreAuthorize("hasAuthority('AUDIT_VIEW')")
 public class AuditLogController {
 
     private final AuditLogRepository auditLogRepository;
@@ -42,7 +45,7 @@ public class AuditLogController {
             @RequestParam(defaultValue = "50") int size) {
 
         Specification<AuditLog> spec = buildSpec(actorId, entityType, entityId, action, from, to);
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageUtils.of(page, size, Sort.by("createdAt").descending());
         PageResponse<AuditLogResponse> result = PageResponse.from(
                 auditLogRepository.findAll(spec, pageable).map(AuditLogResponse::from)
         );

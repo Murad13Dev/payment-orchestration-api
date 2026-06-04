@@ -13,7 +13,7 @@
 
     <groupId>com.payment</groupId>
     <artifactId>payment-orchestration-api</artifactId>
-    <version>0.0.1-SNAPSHOT</version>
+    <version>1.0.0-SNAPSHOT</version>
     <name>payment-orchestration-api</name>
     <description>Payment Orchestration API</description>
     <packaging>jar</packaging>
@@ -172,6 +172,13 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>build-info</goal>
+                        </goals>
+                    </execution>
+                </executions>
                 <configuration>
                     <excludes>
                         <exclude>

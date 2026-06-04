@@ -30,10 +30,10 @@ public class ProviderWebhookEvent {
 
     private UUID paymentAttemptId;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String rawHeaders;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String rawBody;
 
     @Enumerated(EnumType.STRING)

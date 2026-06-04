@@ -15,6 +15,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +30,7 @@ public class SettlementController {
     private final SettlementService settlementService;
 
     @PostMapping("/generate")
+    @PreAuthorize("hasAuthority('SETTLEMENT_CONFIRM')")
     @Operation(summary = "Generate a DRAFT settlement for a shop + currency + period")
     public ApiResponse<SettlementResponse> generate(
             @Valid @RequestBody GenerateSettlementRequest request,
@@ -37,6 +39,7 @@ public class SettlementController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('SETTLEMENT_VIEW')")
     @Operation(summary = "List settlements with optional filters")
     public ApiResponse<PageResponse<SettlementResponse>> list(
             @RequestParam(required = false) UUID shopId,
@@ -47,30 +50,35 @@ public class SettlementController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('SETTLEMENT_VIEW')")
     @Operation(summary = "Get settlement detail")
     public ApiResponse<SettlementResponse> getById(@PathVariable UUID id) {
         return ApiResponse.success(settlementService.getById(id));
     }
 
     @PatchMapping("/{id}/confirm")
+    @PreAuthorize("hasAuthority('SETTLEMENT_CONFIRM')")
     @Operation(summary = "Confirm a DRAFT settlement")
     public ApiResponse<SettlementResponse> confirm(@PathVariable UUID id) {
         return ApiResponse.success(settlementService.confirm(id));
     }
 
     @PatchMapping("/{id}/mark-paid")
+    @PreAuthorize("hasAuthority('SETTLEMENT_CONFIRM')")
     @Operation(summary = "Mark a CONFIRMED settlement as PAID — triggers ledger entry")
     public ApiResponse<SettlementResponse> markPaid(@PathVariable UUID id) {
         return ApiResponse.success(settlementService.markPaid(id));
     }
 
     @PatchMapping("/{id}/cancel")
+    @PreAuthorize("hasAuthority('SETTLEMENT_CONFIRM')")
     @Operation(summary = "Cancel a DRAFT or CONFIRMED settlement")
     public ApiResponse<SettlementResponse> cancel(@PathVariable UUID id) {
         return ApiResponse.success(settlementService.cancel(id));
     }
 
     @GetMapping("/{id}/export")
+    @PreAuthorize("hasAuthority('SETTLEMENT_EXPORT')")
     @Operation(summary = "Export settlement items as CSV")
     public ResponseEntity<String> export(@PathVariable UUID id) {
         String csv = settlementService.exportCsv(id);

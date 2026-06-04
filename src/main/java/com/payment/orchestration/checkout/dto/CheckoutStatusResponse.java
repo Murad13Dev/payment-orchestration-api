@@ -14,4 +14,10 @@ public class CheckoutStatusResponse {
     private PaymentStatus status;
     private boolean       terminal;
     private String        redirectUrl;
+
+    /** Normalized internal error code — null on success. Safe to expose to merchant. */
+    private String        errorCode;
+
+    /** Customer-safe error message derived from normalized code. Never contains provider internals. */
+    private String        errorMessage;
 }

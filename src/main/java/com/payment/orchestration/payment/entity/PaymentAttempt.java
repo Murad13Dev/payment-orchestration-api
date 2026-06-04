@@ -2,6 +2,7 @@ package com.payment.orchestration.payment.entity;
 
 import com.payment.orchestration.connector.entity.ShopConnector;
 import com.payment.orchestration.payment.enums.PaymentAttemptStatus;
+import com.payment.orchestration.payment.enums.PaymentErrorCode;
 import com.payment.orchestration.terminal.entity.PspTerminal;
 import jakarta.persistence.*;
 import lombok.*;
@@ -57,6 +58,10 @@ public class PaymentAttempt {
 
     @Column(columnDefinition = "TEXT")
     private String errorMessage;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 50)
+    private PaymentErrorCode normalizedErrorCode;
 
     @Column(columnDefinition = "TEXT")
     private String rawRequest;

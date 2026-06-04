@@ -37,6 +37,8 @@ public interface ShopApiKeyRepository extends JpaRepository<ShopApiKey, UUID> {
 
     Optional<ShopApiKey> findBySecretHash(String secretHash);
 
+    boolean existsByShopIdAndStatus(UUID shopId, ApiKeyStatus status);
+
     @Query("""
             SELECT k FROM ShopApiKey k
             JOIN FETCH k.shop s

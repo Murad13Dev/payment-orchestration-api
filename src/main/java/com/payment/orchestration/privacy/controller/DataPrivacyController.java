@@ -3,9 +3,12 @@ package com.payment.orchestration.privacy.controller;
 import com.payment.orchestration.common.response.ApiResponse;
 import com.payment.orchestration.privacy.dto.AnonymizeResponse;
 import com.payment.orchestration.privacy.service.DataPrivacyService;
+import com.payment.orchestration.retention.dto.RetentionReport;
+import com.payment.orchestration.retention.service.DataRetentionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -13,10 +16,12 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/admin/privacy")
 @RequiredArgsConstructor
+@PreAuthorize("hasAuthority('COMPLIANCE_VIEW')")
 @Tag(name = "Data Privacy", description = "PII anonymization and data retention management")
 public class DataPrivacyController {
 
-    private final DataPrivacyService dataPrivacyService;
+    private final DataPrivacyService   dataPrivacyService;
+    private final DataRetentionService dataRetentionService;
 
     @PostMapping("/payments/{paymentId}/anonymize")
     @Operation(summary = "Anonymize PII fields on a payment (GDPR right to erasure)",
@@ -26,14 +31,20 @@ public class DataPrivacyController {
     }
 
     @PostMapping("/run-retention")
-    @Operation(summary = "Manually trigger data retention job",
-               description = "Anonymizes all payments older than the configured retention period (default: 365 days)")
-    public ApiResponse<AnonymizeResponse> runRetention() {
-        int count = dataPrivacyService.runRetention();
-        return ApiResponse.success(AnonymizeResponse.builder()
-                .anonymized(true)
-                .anonymizedAt(java.time.LocalDateTime.now())
-                .message("Anonymized " + count + " payment(s) older than retention period")
-                .build());
+    @Operation(
+            summary = "Manually trigger full data retention run",
+            description = """
+                    Executes all retention tasks in one pass:
+                    - Anonymize PII on old payments
+                    - Delete expired checkout sessions
+                    - Delete expired idempotency keys
+                    - Null out raw provider webhook payloads
+                    - Null out merchant webhook response bodies
+                    - Null out payment attempt raw data
+                    Payment records, audit logs and ledger entries are never deleted.
+                    """)
+    public ApiResponse<RetentionReport> runRetention() {
+        return ApiResponse.success(dataRetentionService.runAll(),
+                "Data retention completed successfully.");
     }
 }

@@ -28,6 +28,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         format_sql: true
         default_schema: public
+        session.events.log.LOG_QUERIES_SLOWER_THAN_MS: 2000
 
   flyway:
     enabled: true
@@ -53,15 +54,13 @@ server:
 
 app:
   jwt:
-    secret: ${JWT_SECRET:change-this-secret-in-production-must-be-at-least-256-bits-long}
+    secret: ${JWT_SECRET}
     access-token-expiration-ms: ${JWT_ACCESS_EXPIRATION:3600000}      # 1 hour — no refresh token
   admin:
-    default-email: ${ADMIN_EMAIL:admin@payment.com}
-    default-password: ${ADMIN_PASSWORD:Admin@123456!}
+    default-email: ${ADMIN_EMAIL}
+    default-password: ${ADMIN_PASSWORD}
   encryption:
-    # Base64-encoded 32-byte AES-256 key — MUST be overridden in production via ENCRYPTION_MASTER_KEY env var
-    # Dev default: "my-dev-master-key-32-bytes!" encoded
-    master-key: ${ENCRYPTION_MASTER_KEY:bXktZGV2LW1hc3Rlci1rZXktMzItYnl0ZXMh}
+    master-key: ${ENCRYPTION_MASTER_KEY}
   checkout:
     base-url: ${CHECKOUT_BASE_URL:http://localhost:8080/api}
   cors:
@@ -86,9 +85,36 @@ app:
     attempt-timeout-minutes: 10
     decline-rate-check-ms: 900000    # 15 minutes
     decline-rate-threshold-pct: 30.0
-    retention-cron: "0 0 2 * * *"   # daily at 02:00
+    retention-cron: "0 0 2 * * *"           # daily at 02:00
+    consistency-check-cron: "0 0 4 * * *"   # daily at 04:00 (after retention)
+  retry:
+    webhook:
+      retry-delays-minutes: [1, 5, 15, 60, 360]   # 5 retries: 1m → 5m → 15m → 1h → 6h
+      max-attempts: 5
+      delivery-timeout-seconds: 10
+      connect-timeout-seconds: 5
+    provider:
+      connect-timeout-seconds: 5
+      read-timeout-seconds: 10
   privacy:
     retention-days: ${PRIVACY_RETENTION_DAYS:365}
+  consistency:
+    unsettled-days-threshold: 30   # flag SUCCEEDED payments older than this many days without settlement
+  features:
+    # Feature flags — override at runtime via /admin/release/features (SUPER_ADMIN)
+    # OR via DB (feature_flags table) — DB takes precedence over these defaults
+    # New risky features should default to false
+    new-routing-algorithm: false
+    advanced-risk-scoring: false
+    merchant-portal-v2: false
+  retention:
+    checkout-session-days: 90           # delete non-active sessions older than 90 days
+    idempotency-key-days: 3             # delete expired idempotency keys
+    provider-webhook-raw-days: 365      # null out rawBody/rawHeaders after 12 months
+    merchant-webhook-response-days: 365 # null out responseBody after 12 months
+    payment-attempt-raw-days: 365       # null out rawResponse/rawRequest after 12 months
+    # Payments, audit logs, ledger entries: NEVER deleted (5-year legal retention)
+    # PII anonymization period is controlled by app.privacy.retention-days
 
 logging:
   pattern:
@@ -110,6 +136,19 @@ management:
     web:
       exposure:
         include: health,info
+  info:
+    build:
+      enabled: true
+    git:
+      enabled: true
   endpoint:
     health:
       show-details: when-authorized
+      group:
+        backup:
+          include: backup
+app:
+  backup:
+    db-full-max-age-hours: 26        # alert if no DB_FULL backup in 26h (daily + 2h buffer)
+    file-storage-max-age-hours: 26
+    fail-health-on-stale-backup: true

@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -34,6 +35,7 @@ public class DisputeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('DISPUTE_UPDATE')")
     @Operation(summary = "Open a new dispute for a payment")
     public ApiResponse<DisputeResponse> create(
             @Valid @RequestBody CreateDisputeRequest request,
@@ -42,6 +44,7 @@ public class DisputeController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('DISPUTE_VIEW')")
     @Operation(summary = "List disputes with optional status/shop filter")
     public ApiResponse<PageResponse<DisputeResponse>> list(
             @RequestParam(required = false) DisputeStatus status,
@@ -51,11 +54,13 @@ public class DisputeController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('DISPUTE_VIEW')")
     public ApiResponse<DisputeResponse> getById(@PathVariable UUID id) {
         return ApiResponse.success(disputeService.getById(id));
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('DISPUTE_UPDATE')")
     @Operation(summary = "Update dispute status (OPEN → EVIDENCE_REQUIRED → UNDER_REVIEW → WON/LOST/CLOSED)")
     public ApiResponse<DisputeResponse> updateStatus(
             @PathVariable UUID id,
@@ -66,6 +71,7 @@ public class DisputeController {
     }
 
     @PostMapping("/{id}/evidence")
+    @PreAuthorize("hasAuthority('DISPUTE_UPDATE')")
     @Operation(summary = "Upload evidence file for a dispute")
     public ApiResponse<FileUploadResponse> addEvidence(
             @PathVariable UUID id,
@@ -76,12 +82,14 @@ public class DisputeController {
     }
 
     @GetMapping("/{id}/evidence")
+    @PreAuthorize("hasAuthority('DISPUTE_VIEW')")
     @Operation(summary = "List evidence files for a dispute")
     public ApiResponse<List<FileUploadResponse>> listEvidence(@PathVariable UUID id) {
         return ApiResponse.success(disputeService.listEvidence(id));
     }
 
     @GetMapping("/{id}/history")
+    @PreAuthorize("hasAuthority('DISPUTE_VIEW')")
     @Operation(summary = "Get dispute event history")
     public ApiResponse<List<DisputeEvent>> getHistory(@PathVariable UUID id) {
         return ApiResponse.success(disputeService.getHistory(id));

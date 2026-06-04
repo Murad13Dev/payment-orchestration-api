@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.lang.Nullable;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -87,6 +88,28 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
               AND p.updatedAt <= :cutoff
             """)
     List<Payment> findStuckInProgress(@Param("cutoff") LocalDateTime cutoff);
+
+    @Query("""
+            SELECT p FROM Payment p
+            JOIN FETCH p.shop
+            WHERE p.status = com.payment.orchestration.payment.enums.PaymentStatus.IN_PROGRESS
+              AND p.updatedAt <= :cutoff
+            """)
+    Page<Payment> findStuckInProgressPaged(@Param("cutoff") LocalDateTime cutoff, Pageable pageable);
+
+    /** SUCCEEDED payments older than :days days with no settlement item. */
+    @Query(value = """
+            SELECT p.id FROM payments p
+            WHERE p.status = 'SUCCEEDED'
+              AND p.created_at < NOW() - INTERVAL '1 day' * :days
+              AND NOT EXISTS (
+                SELECT 1 FROM settlement_items si
+                WHERE si.reference_id = p.id
+                  AND si.reference_type = 'PAYMENT'
+              )
+            LIMIT :limit
+            """, nativeQuery = true)
+    List<UUID> findOldUnsettledPayments(@Param("days") int days, @Param("limit") int limit);
 
     @Query("""
             SELECT p FROM Payment p

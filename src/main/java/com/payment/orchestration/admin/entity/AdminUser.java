@@ -37,7 +37,7 @@ public class AdminUser {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     @Builder.Default
-    private AdminRole role = AdminRole.ADMIN;
+    private AdminRole role = AdminRole.OPERATIONS_ADMIN;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

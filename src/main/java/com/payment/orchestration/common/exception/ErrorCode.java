@@ -61,6 +61,12 @@ public enum ErrorCode {
     // Risk
     RISK_BLOCKED("RISK_001", "Payment blocked by risk policy", HttpStatus.FORBIDDEN),
 
+    // Admin User Management
+    ADMIN_USER_NOT_FOUND("ADMIN_001", "Admin user not found", HttpStatus.NOT_FOUND),
+    CANNOT_DISABLE_LAST_SUPER_ADMIN("ADMIN_002", "Cannot disable the last active Super Admin", HttpStatus.CONFLICT),
+    CANNOT_MODIFY_SELF("ADMIN_003", "Cannot modify your own account through this endpoint", HttpStatus.BAD_REQUEST),
+    ADMIN_EMAIL_ALREADY_EXISTS("ADMIN_004", "An admin with this email already exists", HttpStatus.CONFLICT),
+
     // Payment
     PAYMENT_NOT_FOUND("PAY_001", "Payment not found", HttpStatus.NOT_FOUND),
     PAYMENT_DUPLICATE_ORDER("PAY_002", "A payment with this merchant order ID already exists", HttpStatus.CONFLICT),

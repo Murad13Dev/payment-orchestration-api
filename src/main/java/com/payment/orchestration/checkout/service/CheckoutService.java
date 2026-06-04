@@ -10,8 +10,10 @@ import com.payment.orchestration.common.util.EncryptionService;
 import com.payment.orchestration.payment.entity.CheckoutSession;
 import com.payment.orchestration.payment.entity.Payment;
 import com.payment.orchestration.payment.enums.CheckoutSessionStatus;
+import com.payment.orchestration.payment.enums.PaymentErrorCode;
 import com.payment.orchestration.payment.enums.PaymentStatus;
 import com.payment.orchestration.payment.repository.CheckoutSessionRepository;
+import com.payment.orchestration.payment.repository.PaymentAttemptRepository;
 import com.payment.orchestration.payment.repository.PaymentRepository;
 import com.payment.orchestration.payment.service.CascadeService;
 import com.payment.orchestration.shop.repository.ShopCheckoutSettingsRepository;
@@ -33,12 +35,13 @@ public class CheckoutService {
             PaymentStatus.PARTIALLY_REFUNDED
     );
 
-    private final CheckoutSessionRepository     sessionRepository;
-    private final PaymentRepository             paymentRepository;
+    private final CheckoutSessionRepository      sessionRepository;
+    private final PaymentRepository              paymentRepository;
+    private final PaymentAttemptRepository       attemptRepository;
     private final ShopCheckoutSettingsRepository settingsRepository;
-    private final CheckoutOptionRepository      optionRepository;
-    private final CascadeService                cascadeService;
-    private final EncryptionService             encryptionService;
+    private final CheckoutOptionRepository       optionRepository;
+    private final CascadeService                 cascadeService;
+    private final EncryptionService              encryptionService;
 
     @Transactional
     public CheckoutPageResponse getCheckoutPage(String token) {
@@ -175,11 +178,28 @@ public class CheckoutService {
             redirectUrl = payment.getReturnUrl();
         }
 
+        String errorCode    = null;
+        String errorMessage = null;
+        if (payment.getStatus() == PaymentStatus.FAILED
+                || payment.getStatus() == PaymentStatus.DECLINED) {
+            var lastAttempt = attemptRepository
+                    .findTopByPaymentIdOrderByAttemptNumberDesc(payment.getId());
+            if (lastAttempt.isPresent()) {
+                PaymentErrorCode normalized = lastAttempt.get().getNormalizedErrorCode();
+                if (normalized != null) {
+                    errorCode    = normalized.name();
+                    errorMessage = normalized.customerMessage();
+                }
+            }
+        }
+
         return CheckoutStatusResponse.builder()
                 .paymentId(payment.getId())
                 .status(payment.getStatus())
                 .terminal(isTerminal)
                 .redirectUrl(redirectUrl)
+                .errorCode(errorCode)
+                .errorMessage(errorMessage)
                 .build();
     }
 

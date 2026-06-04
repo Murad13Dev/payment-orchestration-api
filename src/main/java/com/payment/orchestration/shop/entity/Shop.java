@@ -61,6 +61,15 @@ public class Shop {
     @Builder.Default
     private ShopStatus status = ShopStatus.ACTIVE;
 
+    /**
+     * When true, payments from this shop are routed to the MOCK provider regardless
+     * of configured connectors. Used during merchant onboarding / testing phase.
+     * Set to false before merchant goes LIVE.
+     */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean testMode = false;
+
     @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

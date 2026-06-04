@@ -3,6 +3,7 @@ package com.payment.orchestration.merchant.dto;
 import com.payment.orchestration.businessentity.enums.BusinessEntityStatus;
 import com.payment.orchestration.businessentity.enums.RegistrationFlow;
 import com.payment.orchestration.merchant.entity.Merchant;
+import com.payment.orchestration.merchant.enums.MerchantOnboardingStatus;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -27,10 +28,16 @@ public class MerchantResponse {
     private String               contactPhone;
     private String               baseCurrency;
     private BusinessEntityStatus status;
-    private String               websiteUrl;
-    private String               mcc;
-    private LocalDateTime        createdAt;
-    private LocalDateTime        updatedAt;
+    private String                  websiteUrl;
+    private String                  mcc;
+    private MerchantOnboardingStatus onboardingStatus;
+    private String                  technicalContactName;
+    private String                  technicalContactEmail;
+    private String                  technicalContactPhone;
+    private LocalDateTime           webhookValidatedAt;
+    private LocalDateTime           goLiveAt;
+    private LocalDateTime           createdAt;
+    private LocalDateTime           updatedAt;
 
     public static MerchantResponse from(Merchant merchant) {
         var be = merchant.getBusinessEntity();
@@ -50,6 +57,12 @@ public class MerchantResponse {
                 .status(be.getStatus())
                 .websiteUrl(merchant.getWebsiteUrl())
                 .mcc(merchant.getMcc())
+                .onboardingStatus(merchant.getOnboardingStatus())
+                .technicalContactName(merchant.getTechnicalContactName())
+                .technicalContactEmail(merchant.getTechnicalContactEmail())
+                .technicalContactPhone(merchant.getTechnicalContactPhone())
+                .webhookValidatedAt(merchant.getWebhookValidatedAt())
+                .goLiveAt(merchant.getGoLiveAt())
                 .createdAt(merchant.getCreatedAt())
                 .updatedAt(merchant.getUpdatedAt())
                 .build();

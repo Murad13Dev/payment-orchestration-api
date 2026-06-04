@@ -20,10 +20,10 @@ public class SuperAdminSeeder implements ApplicationRunner {
     private final AdminUserRepository adminUserRepository;
     private final PasswordEncoder     passwordEncoder;
 
-    @Value("${app.admin.default-email:admin@payment.com}")
+    @Value("${app.admin.default-email}")
     private String defaultEmail;
 
-    @Value("${app.admin.default-password:Admin@123456!}")
+    @Value("${app.admin.default-password}")
     private String defaultPassword;
 
     @Override

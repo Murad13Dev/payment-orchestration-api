@@ -10,9 +10,11 @@ import com.payment.orchestration.common.response.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import com.payment.orchestration.common.util.PageUtils;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -25,6 +27,7 @@ public class ApiKeyController {
     private final ApiKeyService apiKeyService;
 
     @PostMapping
+    @PreAuthorize("hasAuthority('MERCHANT_UPDATE')")
     public ResponseEntity<ApiResponse<ApiKeyResponse>> create(@Valid @RequestBody CreateApiKeyRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success(
@@ -34,22 +37,25 @@ public class ApiKeyController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('MERCHANT_VIEW')")
     public ResponseEntity<ApiResponse<PageResponse<ApiKeyResponse>>> list(
             @RequestParam(required = false) UUID shopId,
             @RequestParam(required = false) ApiKeyStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
-        PageRequest pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
+        PageRequest pageable = PageUtils.of(page, size, Sort.by("createdAt").descending());
         return ResponseEntity.ok(ApiResponse.success(apiKeyService.list(shopId, status, pageable)));
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('MERCHANT_VIEW')")
     public ResponseEntity<ApiResponse<ApiKeyResponse>> getById(@PathVariable UUID id) {
         return ResponseEntity.ok(ApiResponse.success(apiKeyService.getById(id)));
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('MERCHANT_UPDATE')")
     public ResponseEntity<ApiResponse<ApiKeyResponse>> updateStatus(
             @PathVariable UUID id,
             @Valid @RequestBody ApiKeyStatusUpdateRequest request) {

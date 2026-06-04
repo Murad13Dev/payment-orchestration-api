@@ -15,6 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,6 +35,7 @@ public class RiskAdminController {
     // ── Blocked Emails ──────────────────────────────────────────────────────
 
     @PostMapping("/blocked-emails")
+    @PreAuthorize("hasAuthority('RISK_RULE_UPDATE')")
     @Operation(summary = "Block an email address")
     public ApiResponse<BlockedEmail> blockEmail(
             @RequestBody BlockEmailRequest req,
@@ -47,11 +49,13 @@ public class RiskAdminController {
     }
 
     @GetMapping("/blocked-emails")
+    @PreAuthorize("hasAuthority('RISK_RULE_VIEW')")
     public ApiResponse<List<BlockedEmail>> listBlockedEmails() {
         return ApiResponse.success(blockedEmailRepository.findAll());
     }
 
     @DeleteMapping("/blocked-emails/{id}")
+    @PreAuthorize("hasAuthority('RISK_RULE_UPDATE')")
     public ApiResponse<Void> unblockEmail(@PathVariable UUID id) {
         blockedEmailRepository.deleteById(id);
         return ApiResponse.success(null);
@@ -60,6 +64,7 @@ public class RiskAdminController {
     // ── Blocked Countries ───────────────────────────────────────────────────
 
     @PostMapping("/blocked-countries")
+    @PreAuthorize("hasAuthority('RISK_RULE_UPDATE')")
     @Operation(summary = "Block a country (ISO 2-letter code)")
     public ApiResponse<BlockedCountry> blockCountry(
             @RequestBody BlockCountryRequest req,
@@ -72,11 +77,13 @@ public class RiskAdminController {
     }
 
     @GetMapping("/blocked-countries")
+    @PreAuthorize("hasAuthority('RISK_RULE_VIEW')")
     public ApiResponse<List<BlockedCountry>> listBlockedCountries() {
         return ApiResponse.success(blockedCountryRepository.findAll());
     }
 
     @DeleteMapping("/blocked-countries/{id}")
+    @PreAuthorize("hasAuthority('RISK_RULE_UPDATE')")
     public ApiResponse<Void> unblockCountry(@PathVariable UUID id) {
         blockedCountryRepository.deleteById(id);
         return ApiResponse.success(null);
@@ -85,6 +92,7 @@ public class RiskAdminController {
     // ── Velocity Limits ─────────────────────────────────────────────────────
 
     @PostMapping("/velocity-limits")
+    @PreAuthorize("hasAuthority('RISK_RULE_UPDATE')")
     @Operation(summary = "Create a velocity limit rule")
     public ApiResponse<VelocityLimit> createVelocityLimit(@RequestBody VelocityLimitRequest req) {
         return ApiResponse.success(velocityLimitRepository.save(VelocityLimit.builder()
@@ -98,11 +106,13 @@ public class RiskAdminController {
     }
 
     @GetMapping("/velocity-limits")
+    @PreAuthorize("hasAuthority('RISK_RULE_VIEW')")
     public ApiResponse<List<VelocityLimit>> listVelocityLimits() {
         return ApiResponse.success(velocityLimitRepository.findAll());
     }
 
     @DeleteMapping("/velocity-limits/{id}")
+    @PreAuthorize("hasAuthority('RISK_RULE_UPDATE')")
     public ApiResponse<Void> deleteVelocityLimit(@PathVariable UUID id) {
         velocityLimitRepository.deleteById(id);
         return ApiResponse.success(null);

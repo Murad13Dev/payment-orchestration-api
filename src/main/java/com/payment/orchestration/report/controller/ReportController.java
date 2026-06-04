@@ -15,6 +15,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
@@ -25,6 +26,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/admin/reports")
 @RequiredArgsConstructor
+@PreAuthorize("hasAuthority('REPORT_VIEW')")
 @Tag(name = "Admin Reports", description = "Operational reports with optional CSV export")
 public class ReportController {
 

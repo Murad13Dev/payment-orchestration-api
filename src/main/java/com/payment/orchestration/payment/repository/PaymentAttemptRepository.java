@@ -2,6 +2,7 @@ package com.payment.orchestration.payment.repository;
 
 import com.payment.orchestration.payment.entity.PaymentAttempt;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -11,6 +12,17 @@ import java.util.UUID;
 public interface PaymentAttemptRepository extends JpaRepository<PaymentAttempt, UUID> {
 
     List<PaymentAttempt> findByPaymentIdOrderByAttemptNumberAsc(UUID paymentId);
+
+    java.util.Optional<PaymentAttempt> findTopByPaymentIdOrderByAttemptNumberDesc(UUID paymentId);
+
+    @Modifying
+    @Query("""
+            UPDATE PaymentAttempt a
+            SET a.rawResponse = NULL, a.rawRequest = NULL
+            WHERE a.createdAt < :cutoff
+              AND (a.rawResponse IS NOT NULL OR a.rawRequest IS NOT NULL)
+            """)
+    int clearRawDataOlderThan(@Param("cutoff") java.time.LocalDateTime cutoff);
 
     int countByPaymentId(UUID paymentId);
 

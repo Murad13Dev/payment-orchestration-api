@@ -5,6 +5,7 @@ import com.payment.orchestration.payment.entity.PaymentAttempt;
 import com.payment.orchestration.payment.entity.Withdrawal;
 import com.payment.orchestration.payment.entity.WithdrawalAttempt;
 import com.payment.orchestration.payment.enums.PaymentAttemptStatus;
+import com.payment.orchestration.payment.enums.PaymentErrorCode;
 import com.payment.orchestration.provider.adapter.PaymentProviderAdapter;
 import com.payment.orchestration.provider.adapter.ProviderCredentials;
 import com.payment.orchestration.provider.adapter.ProviderPaymentResult;
@@ -43,7 +44,6 @@ public class MockProviderAdapter implements PaymentProviderAdapter {
                 .providerPaymentRef("MOCK-" + UUID.randomUUID())
                 .providerStatus("SUCCESS")
                 .mappedStatus(PaymentAttemptStatus.SUCCEEDED)
-                .retryable(false)
                 .rawResponse("{\"status\":\"SUCCESS\",\"mock\":true}")
                 .build();
     }
@@ -76,8 +76,7 @@ public class MockProviderAdapter implements PaymentProviderAdapter {
                 .success(true)
                 .providerPaymentRef("MOCK-WD-" + UUID.randomUUID())
                 .providerStatus("SUCCESS")
-                .mappedStatus(com.payment.orchestration.payment.enums.PaymentAttemptStatus.SUCCEEDED)
-                .retryable(false)
+                .mappedStatus(PaymentAttemptStatus.SUCCEEDED)
                 .rawResponse("{\"status\":\"SUCCESS\",\"mock\":true,\"type\":\"WITHDRAWAL\"}")
                 .build();
     }
@@ -122,6 +121,35 @@ public class MockProviderAdapter implements PaymentProviderAdapter {
             case "FAILED", "ERROR"                   -> PaymentAttemptStatus.FAILED;
             case "TIMEOUT"                           -> PaymentAttemptStatus.TIMEOUT;
             default                                  -> PaymentAttemptStatus.ERROR;
+        };
+    }
+
+    @Override
+    public ProviderPaymentResult checkPaymentStatus(String providerPaymentRef,
+                                                    ProviderCredentials credentials) {
+        return ProviderPaymentResult.builder()
+                .success(true)
+                .providerPaymentRef(providerPaymentRef)
+                .providerStatus("SUCCESS")
+                .mappedStatus(PaymentAttemptStatus.SUCCEEDED)
+                .rawResponse("{\"status\":\"SUCCESS\",\"mock\":true,\"source\":\"status_check\"}")
+                .build();
+    }
+
+    @Override
+    public PaymentErrorCode mapErrorCode(String providerErrorCode) {
+        if (providerErrorCode == null) return PaymentErrorCode.UNKNOWN_PROVIDER_ERROR;
+        return switch (providerErrorCode.toUpperCase()) {
+            case "INSUFFICIENT_FUNDS"                  -> PaymentErrorCode.INSUFFICIENT_FUNDS;
+            case "CARD_DECLINED", "HARD_DECLINE"       -> PaymentErrorCode.CARD_DECLINED;
+            case "INVALID_CARD", "INVALID_PAN"         -> PaymentErrorCode.INVALID_CARD;
+            case "FRAUD", "FRAUD_SUSPECTED"            -> PaymentErrorCode.FRAUD_SUSPECTED;
+            case "LIMIT_EXCEEDED", "VELOCITY_EXCEEDED" -> PaymentErrorCode.LIMIT_EXCEEDED;
+            case "INVALID_CUSTOMER_DATA"               -> PaymentErrorCode.INVALID_CUSTOMER_DATA;
+            case "TIMEOUT"                             -> PaymentErrorCode.PROVIDER_TIMEOUT;
+            case "UNAVAILABLE", "SERVICE_DOWN"         -> PaymentErrorCode.PROVIDER_UNAVAILABLE;
+            case "ADAPTER_ERROR"                       -> PaymentErrorCode.PROVIDER_UNAVAILABLE;
+            default                                    -> PaymentErrorCode.UNKNOWN_PROVIDER_ERROR;
         };
     }
 }

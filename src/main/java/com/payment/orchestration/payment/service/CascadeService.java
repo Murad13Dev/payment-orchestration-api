@@ -13,8 +13,10 @@ import com.payment.orchestration.connector.entity.ShopConnector;
 import com.payment.orchestration.payment.entity.Payment;
 import com.payment.orchestration.payment.entity.PaymentAttempt;
 import com.payment.orchestration.payment.enums.PaymentAttemptStatus;
+import com.payment.orchestration.payment.enums.PaymentErrorCode;
 import com.payment.orchestration.payment.enums.PaymentEventActor;
 import com.payment.orchestration.payment.enums.PaymentStatus;
+import com.payment.orchestration.provider.adapter.mock.MockProviderAdapter;
 import com.payment.orchestration.payment.repository.PaymentAttemptRepository;
 import com.payment.orchestration.payment.repository.PaymentRepository;
 import com.payment.orchestration.provider.adapter.PaymentProviderAdapter;
@@ -100,7 +102,10 @@ public class CascadeService {
             ProviderPaymentResult result;
             Timer.Sample timerSample = metricsService.startTimer();
             try {
-                PaymentProviderAdapter adapter = adapterRegistry.get(providerCode);
+                // Test mode: route all payments through mock adapter regardless of connector config
+                PaymentProviderAdapter adapter = payment.getShop().isTestMode()
+                        ? adapterRegistry.get(MockProviderAdapter.CODE)
+                        : adapterRegistry.get(providerCode);
                 result = adapter.createPayment(payment, attempt, credentials);
                 metricsService.stopProviderTimer(timerSample, providerCode, result.success());
             } catch (Exception e) {
@@ -108,9 +113,13 @@ public class CascadeService {
                 log.error("Adapter error for connector {} attempt {}: {}",
                         connector.getId(), attemptNum, e.getMessage());
                 finaliseAttempt(attempt, PaymentAttemptStatus.ERROR, null, null,
-                        "ADAPTER_ERROR", e.getMessage(), null);
+                        "ADAPTER_ERROR", e.getMessage(), PaymentErrorCode.PROVIDER_UNAVAILABLE, null);
                 continue; // retryable — try next connector
             }
+
+            PaymentErrorCode normalized = result.normalizedErrorCode() != null
+                    ? result.normalizedErrorCode()
+                    : (result.success() ? null : PaymentErrorCode.UNKNOWN_PROVIDER_ERROR);
 
             finaliseAttempt(attempt,
                     result.mappedStatus(),
@@ -118,6 +127,7 @@ public class CascadeService {
                     result.providerStatus(),
                     result.errorCode(),
                     result.errorMessage(),
+                    normalized,
                     result.rawResponse());
 
             if (result.success()) {
@@ -136,10 +146,10 @@ public class CascadeService {
                 return;
             }
 
-            if (!result.retryable()) {
+            if (normalized != null && !normalized.isRetryable()) {
                 stateMachine.transition(payment, PaymentStatus.DECLINED, PaymentEventActor.SYSTEM);
-                log.info("Payment {} hard-declined by connector {} attempt {}",
-                        paymentId, connector.getId(), attemptNum);
+                log.info("Payment {} hard-declined by connector {} attempt {} ({})",
+                        paymentId, connector.getId(), attemptNum, normalized);
                 return;
             }
 
@@ -187,12 +197,14 @@ public class CascadeService {
                                   String providerStatus,
                                   String errorCode,
                                   String errorMessage,
+                                  PaymentErrorCode normalizedErrorCode,
                                   String rawResponse) {
         attempt.setStatus(status);
         attempt.setProviderPaymentRef(providerRef);
         attempt.setProviderStatus(providerStatus);
         attempt.setErrorCode(errorCode);
         attempt.setErrorMessage(errorMessage);
+        attempt.setNormalizedErrorCode(normalizedErrorCode);
         attempt.setRawResponse(rawResponse);
         attempt.setEndedAt(LocalDateTime.now());
         attemptRepository.save(attempt);

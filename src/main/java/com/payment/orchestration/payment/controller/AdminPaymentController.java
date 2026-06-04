@@ -20,7 +20,9 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import com.payment.orchestration.common.util.PageUtils;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -31,6 +33,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/admin/payments")
 @RequiredArgsConstructor
+@PreAuthorize("hasAuthority('PAYMENT_VIEW')")
 @Tag(name = "Admin Payments", description = "Admin view of all payments")
 public class AdminPaymentController {
 
@@ -110,7 +113,7 @@ public class AdminPaymentController {
             @RequestParam(required = false) PaymentStatus status,
             @RequestParam(required = false) String        currency) {
 
-        var pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        var pageable = PageUtils.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return ApiResponse.success(
                 PageResponse.from(paymentRepository
                         .findAllForAdmin(shopId, status, currency, pageable)

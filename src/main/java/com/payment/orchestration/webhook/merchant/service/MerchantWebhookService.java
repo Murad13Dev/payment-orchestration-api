@@ -4,9 +4,13 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.payment.orchestration.common.exception.BusinessException;
 import com.payment.orchestration.common.exception.ErrorCode;
 import com.payment.orchestration.common.util.EncryptionService;
+import com.payment.orchestration.config.RetryPolicyProperties;
 import com.payment.orchestration.merchant.auth.MerchantSignatureService;
 import com.payment.orchestration.payment.entity.Payment;
+import com.payment.orchestration.payment.entity.PaymentAttempt;
+import com.payment.orchestration.payment.enums.PaymentErrorCode;
 import com.payment.orchestration.payment.enums.PaymentStatus;
+import com.payment.orchestration.payment.repository.PaymentAttemptRepository;
 import com.payment.orchestration.payment.repository.PaymentRepository;
 import com.payment.orchestration.shop.entity.Shop;
 import com.payment.orchestration.webhook.merchant.entity.MerchantWebhookEvent;
@@ -16,6 +20,7 @@ import com.payment.orchestration.notification.service.NotificationService;
 import com.payment.orchestration.webhook.merchant.repository.MerchantWebhookEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,16 +43,17 @@ public class MerchantWebhookService {
             PaymentStatus.CANCELLED, PaymentStatus.REFUNDED, PaymentStatus.PARTIALLY_REFUNDED
     );
 
-    private static final int[]  RETRY_DELAY_MINUTES = {1, 5, 30};
-
     private final MerchantWebhookEventRepository webhookRepository;
     private final PaymentRepository              paymentRepository;
+    private final PaymentAttemptRepository       attemptRepository;
     private final MerchantSignatureService       signatureService;
     private final EncryptionService              encryptionService;
     private final ObjectMapper                   objectMapper;
+    private final RetryPolicyProperties          retryPolicy;
+    private final NotificationService            notificationService;
 
-    private final NotificationService notificationService;
-    private final RestClient restClient = RestClient.create();
+    @Qualifier("webhookRestClient")
+    private final RestClient restClient;
 
     // -------------------------------------------------------------------------
     // Event listener — fires after the DB transaction commits
@@ -72,6 +78,7 @@ public class MerchantWebhookService {
                 .webhookUrl(shop.getWebhookUrl())
                 .payload(payload)
                 .status(MerchantWebhookStatus.PENDING)
+                .maxAttempts(retryPolicy.getWebhook().getMaxAttempts())
                 .build());
 
         deliver(webhookEvent, shop);
@@ -155,7 +162,8 @@ public class MerchantWebhookService {
                     attempt, event.getPaymentId());
             notificationService.notifyWebhookDeadLetter(event.getShopId());
         } else {
-            int delayMinutes = RETRY_DELAY_MINUTES[Math.min(attempt - 1, RETRY_DELAY_MINUTES.length - 1)];
+            var delays = retryPolicy.getWebhook().getRetryDelaysMinutes();
+            int delayMinutes = delays.get(Math.min(attempt - 1, delays.size() - 1));
             event.setStatus(MerchantWebhookStatus.FAILED);
             event.setNextRetryAt(LocalDateTime.now().plusMinutes(delayMinutes));
             log.warn("Merchant webhook delivery failed (attempt {}), retry in {}min: paymentId={}",
@@ -165,16 +173,27 @@ public class MerchantWebhookService {
     }
 
     private String buildPayload(Payment payment, PaymentStatus status) {
+        String normalizedErrorCode = null;
+        if (status == PaymentStatus.FAILED || status == PaymentStatus.DECLINED) {
+            var lastAttempt = attemptRepository
+                    .findTopByPaymentIdOrderByAttemptNumberDesc(payment.getId());
+            if (lastAttempt.isPresent()) {
+                PaymentErrorCode code = lastAttempt.get().getNormalizedErrorCode();
+                if (code != null) normalizedErrorCode = code.name();
+            }
+        }
+
         try {
-            return objectMapper.writeValueAsString(Map.of(
-                    "eventType",       "PAYMENT_" + status.name(),
-                    "paymentId",       payment.getId().toString(),
-                    "merchantOrderId", payment.getMerchantOrderId(),
-                    "status",          status.name(),
-                    "amount",          payment.getAmount(),
-                    "currency",        payment.getCurrency(),
-                    "timestamp",       LocalDateTime.now().toString()
-            ));
+            var payload = new java.util.LinkedHashMap<String, Object>();
+            payload.put("eventType",          "PAYMENT_" + status.name());
+            payload.put("paymentId",          payment.getId().toString());
+            payload.put("merchantOrderId",    payment.getMerchantOrderId());
+            payload.put("status",             status.name());
+            payload.put("amount",             payment.getAmount());
+            payload.put("currency",           payment.getCurrency());
+            payload.put("normalizedErrorCode", normalizedErrorCode);
+            payload.put("timestamp",          LocalDateTime.now().toString());
+            return objectMapper.writeValueAsString(payload);
         } catch (Exception e) {
             throw new RuntimeException("Failed to build webhook payload", e);
         }

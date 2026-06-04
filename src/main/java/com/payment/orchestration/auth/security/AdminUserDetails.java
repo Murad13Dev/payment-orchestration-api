@@ -8,7 +8,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.util.Collection;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @RequiredArgsConstructor
@@ -18,7 +19,11 @@ public class AdminUserDetails implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return List.of(new SimpleGrantedAuthority("ROLE_" + adminUser.getRole().name()));
+        Set<GrantedAuthority> authorities = new HashSet<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + adminUser.getRole().name()));
+        adminUser.getRole().getPermissions().forEach(p ->
+                authorities.add(new SimpleGrantedAuthority(p.name())));
+        return authorities;
     }
 
     @Override public String getPassword()              { return adminUser.getPasswordHash(); }

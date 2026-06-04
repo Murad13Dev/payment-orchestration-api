@@ -86,6 +86,14 @@ public class NotificationService {
                 null, null);
     }
 
+    public void notifyFinancialConsistencyMismatch(int criticalCount, int totalIssues) {
+        notify(NotificationType.FINANCIAL_CONSISTENCY_MISMATCH, NotificationSeverity.CRITICAL,
+                "Financial Consistency Issues Detected",
+                criticalCount + " critical issue(s) found in daily financial consistency check. "
+                        + "Total issues: " + totalIssues + ". See /admin/consistency/reports for details.",
+                null, null);
+    }
+
     public void notifyProviderDown(String providerCode) {
         notify(NotificationType.PROVIDER_DOWN, NotificationSeverity.CRITICAL,
                 "Provider Unavailable: " + providerCode,
