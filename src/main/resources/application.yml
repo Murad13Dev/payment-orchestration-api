@@ -149,6 +149,3 @@ management:
   endpoint:
     health:
       show-details: when-authorized
-      group:
-        backup:
-          include: backup
