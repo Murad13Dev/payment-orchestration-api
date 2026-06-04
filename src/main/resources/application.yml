@@ -131,6 +131,11 @@ springdoc:
     tagsSorter: alpha
     try-it-out-enabled: true
 
+  backup:
+    db-full-max-age-hours: 26        # alert if no DB_FULL backup in 26h (daily + 2h buffer)
+    file-storage-max-age-hours: 26
+    fail-health-on-stale-backup: true
+
 management:
   endpoints:
     web:
@@ -147,8 +152,3 @@ management:
       group:
         backup:
           include: backup
-app:
-  backup:
-    db-full-max-age-hours: 26        # alert if no DB_FULL backup in 26h (daily + 2h buffer)
-    file-storage-max-age-hours: 26
-    fail-health-on-stale-backup: true
