@@ -34,8 +34,8 @@ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
             WHERE (:shopId IS NULL OR p.shop.id = :shopId)
               AND (:status IS NULL OR p.status = :status)
               AND (:currency IS NULL OR p.currency = :currency)
-              AND (:dateFrom IS NULL OR p.createdAt >= :dateFrom)
-              AND (:dateTo IS NULL OR p.createdAt <= :dateTo)
+              AND p.createdAt >= :dateFrom
+              AND p.createdAt <= :dateTo
             ORDER BY p.createdAt DESC
             """)
     org.springframework.data.domain.Page<Payment> findAllForAdmin(

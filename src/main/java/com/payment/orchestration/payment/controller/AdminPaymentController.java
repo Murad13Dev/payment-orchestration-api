@@ -117,10 +117,13 @@ public class AdminPaymentController {
             @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
             java.time.LocalDateTime dateTo) {
 
+        // Safe defaults: when null, use boundary dates so the condition is always true
+        java.time.LocalDateTime from = dateFrom != null ? dateFrom : java.time.LocalDateTime.of(2000, 1, 1, 0, 0);
+        java.time.LocalDateTime to   = dateTo   != null ? dateTo   : java.time.LocalDateTime.now().plusYears(100);
         var pageable = PageUtils.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return ApiResponse.success(
                 PageResponse.from(paymentRepository
-                        .findAllForAdmin(shopId, status, currency, dateFrom, dateTo, pageable)
+                        .findAllForAdmin(shopId, status, currency, from, to, pageable)
                         .map(AdminPaymentResponse::from))
         );
     }
