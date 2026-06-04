@@ -84,7 +84,7 @@ public class ProviderOnboardingService {
         return ChecklistItemResponse.from(checklist);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public ChecklistSummaryResponse getSummary(UUID providerId) {
         List<ProviderChecklist> items = checklistRepository
                 .findByProviderIdOrderByChecklistItemAsc(providerId);
