@@ -44,6 +44,21 @@ public interface ShopConnectorRepository extends JpaRepository<ShopConnector, UU
 
     @Query("""
             SELECT c FROM ShopConnector c
+            JOIN FETCH c.shop s
+            JOIN FETCH c.pspTerminal t
+            JOIN FETCH t.provider p
+            JOIN FETCH p.businessEntity
+            JOIN FETCH s.merchant m
+            JOIN FETCH m.businessEntity
+            WHERE t.id = :terminalId
+              AND (:status IS NULL OR c.status = :status)
+            """)
+    Page<ShopConnector> findAllByTerminalWithFilters(@Param("terminalId") UUID terminalId,
+                                                      @Param("status") ConnectorStatus status,
+                                                      Pageable pageable);
+
+    @Query("""
+            SELECT c FROM ShopConnector c
             LEFT JOIN FETCH c.filters
             JOIN FETCH c.shop s
             JOIN FETCH c.pspTerminal t

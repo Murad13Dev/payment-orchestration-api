@@ -111,12 +111,16 @@ public class AdminPaymentController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) UUID          shopId,
             @RequestParam(required = false) PaymentStatus status,
-            @RequestParam(required = false) String        currency) {
+            @RequestParam(required = false) String        currency,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
+            java.time.LocalDateTime dateFrom,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE_TIME)
+            java.time.LocalDateTime dateTo) {
 
         var pageable = PageUtils.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
         return ApiResponse.success(
                 PageResponse.from(paymentRepository
-                        .findAllForAdmin(shopId, status, currency, pageable)
+                        .findAllForAdmin(shopId, status, currency, dateFrom, dateTo, pageable)
                         .map(AdminPaymentResponse::from))
         );
     }

@@ -35,13 +35,14 @@ public class ConnectorController {
     @PreAuthorize("hasAuthority('MERCHANT_VIEW')")
     public ResponseEntity<ApiResponse<PageResponse<ConnectorResponse>>> list(
             @RequestParam(required = false) UUID shopId,
+            @RequestParam(required = false) UUID pspTerminalId,
             @RequestParam(required = false) ConnectorStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
         PageRequest pageable = PageUtils.of(page, size,
                 Sort.by("priority").ascending().and(Sort.by("createdAt").descending()));
-        return ResponseEntity.ok(ApiResponse.success(connectorService.list(shopId, status, pageable)));
+        return ResponseEntity.ok(ApiResponse.success(connectorService.list(shopId, pspTerminalId, status, pageable)));
     }
 
     @GetMapping("/{id}")
