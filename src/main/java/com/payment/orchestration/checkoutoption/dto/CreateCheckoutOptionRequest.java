@@ -1,5 +1,6 @@
 package com.payment.orchestration.checkoutoption.dto;
 
+import com.payment.orchestration.checkoutoption.enums.CheckoutOptionStatus;
 import com.payment.orchestration.checkoutoption.enums.PaymentMethod;
 import com.payment.orchestration.checkoutoption.enums.PaymentType;
 import jakarta.validation.constraints.*;
@@ -20,6 +21,8 @@ public class CreateCheckoutOptionRequest {
 
     @Size(max = 255)
     private String customName;
+
+    private CheckoutOptionStatus status = CheckoutOptionStatus.ENABLED;
 
     @NotNull(message = "Payment method is required")
     private PaymentMethod paymentMethod;

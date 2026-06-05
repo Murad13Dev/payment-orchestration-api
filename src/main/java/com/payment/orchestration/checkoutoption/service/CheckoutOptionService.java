@@ -52,7 +52,7 @@ public class CheckoutOptionService {
                 .iconUrl(request.getIconUrl())
                 .exitIframe(request.isExitIframe())
                 .sortOrder(request.getSortOrder())
-                .status(CheckoutOptionStatus.ENABLED)
+                .status(request.getStatus() != null ? request.getStatus() : CheckoutOptionStatus.ENABLED)
                 .build();
 
         CheckoutOptionResponse response = CheckoutOptionResponse.from(checkoutOptionRepository.save(option), false);
