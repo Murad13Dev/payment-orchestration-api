@@ -28,8 +28,6 @@ public class MerchantResponse {
     private String               contactPhone;
     private String               baseCurrency;
     private BusinessEntityStatus status;
-    private String                  websiteUrl;
-    private String                  mcc;
     private MerchantOnboardingStatus onboardingStatus;
     private String                  technicalContactName;
     private String                  technicalContactEmail;
@@ -55,8 +53,6 @@ public class MerchantResponse {
                 .contactPhone(be.getContactPhone())
                 .baseCurrency(be.getBaseCurrency())
                 .status(be.getStatus())
-                .websiteUrl(merchant.getWebsiteUrl())
-                .mcc(merchant.getMcc())
                 .onboardingStatus(merchant.getOnboardingStatus())
                 .technicalContactName(merchant.getTechnicalContactName())
                 .technicalContactEmail(merchant.getTechnicalContactEmail())

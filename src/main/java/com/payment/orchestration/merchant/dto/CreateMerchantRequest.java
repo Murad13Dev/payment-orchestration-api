@@ -38,10 +38,4 @@ public class CreateMerchantRequest {
 
     @Size(max = 3)
     private String baseCurrency;
-
-    @Size(max = 500)
-    private String websiteUrl;
-
-    @Pattern(regexp = "^[0-9]{4}$", message = "MCC must be 4 digits")
-    private String mcc;
 }

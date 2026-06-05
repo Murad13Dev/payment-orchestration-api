@@ -127,8 +127,7 @@ public abstract class BaseIntegrationTest {
     protected java.util.Map<String, Object> providerPayload(String name) {
         return java.util.Map.of(
                 "name", name, "country", "US",
-                "contactEmail", name.toLowerCase().replace(" ", "") + "@test.com",
-                "providerType", "PSP"
+                "contactEmail", name.toLowerCase().replace(" ", "") + "@test.com"
         );
     }
 }

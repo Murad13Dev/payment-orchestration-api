@@ -29,11 +29,6 @@ public class Merchant {
     @JoinColumn(name = "business_entity_id", nullable = false, unique = true)
     private BusinessEntity businessEntity;
 
-    private String websiteUrl;
-
-    @Column(length = 4)
-    private String mcc;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     @Builder.Default

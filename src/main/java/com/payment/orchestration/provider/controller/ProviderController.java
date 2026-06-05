@@ -6,7 +6,6 @@ import com.payment.orchestration.common.response.ApiResponse;
 import com.payment.orchestration.common.response.PageResponse;
 import com.payment.orchestration.provider.dto.CreateProviderRequest;
 import com.payment.orchestration.provider.dto.ProviderResponse;
-import com.payment.orchestration.provider.enums.ProviderType;
 import com.payment.orchestration.provider.service.ProviderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -38,13 +37,12 @@ public class ProviderController {
     @PreAuthorize("hasAuthority('PROVIDER_VIEW')")
     public ResponseEntity<ApiResponse<PageResponse<ProviderResponse>>> list(
             @RequestParam(required = false) BusinessEntityStatus status,
-            @RequestParam(required = false) ProviderType type,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
 
         PageRequest pageable = PageUtils.of(page, size, Sort.by("createdAt").descending());
-        return ResponseEntity.ok(ApiResponse.success(providerService.list(status, type, search, pageable)));
+        return ResponseEntity.ok(ApiResponse.success(providerService.list(status, search, pageable)));
     }
 
     @GetMapping("/{id}")

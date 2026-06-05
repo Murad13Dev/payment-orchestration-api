@@ -57,21 +57,14 @@ public class BusinessEntityService {
         if (request.getEntityType() == EntityType.MERCHANT) {
             Merchant merchant = Merchant.builder()
                     .businessEntity(be)
-                    .websiteUrl(request.getWebsiteUrl())
-                    .mcc(request.getMcc())
                     .build();
             merchantRepository.save(merchant);
             auditLogService.log(AuditEntityType.MERCHANT, merchant.getId(),
                     AuditAction.CREATE, "Merchant created: " + request.getName());
             return BusinessEntityResponse.fromMerchant(merchant);
         } else {
-            if (request.getProviderType() == null) {
-                throw new BusinessException(ErrorCode.VALIDATION_ERROR, "Provider type is required for PROVIDER entity");
-            }
             Provider provider = Provider.builder()
                     .businessEntity(be)
-                    .providerType(request.getProviderType())
-                    .providerBrand(request.getProviderBrand())
                     .build();
             providerRepository.save(provider);
             auditLogService.log(AuditEntityType.PROVIDER, provider.getId(),
@@ -128,16 +121,12 @@ public class BusinessEntityService {
         if (be.getEntityType() == EntityType.MERCHANT) {
             Merchant m = merchantRepository.findByBusinessEntityId(businessEntityId)
                     .orElseThrow(() -> new BusinessException(ErrorCode.MERCHANT_NOT_FOUND));
-            if (request.getWebsiteUrl() != null) m.setWebsiteUrl(request.getWebsiteUrl());
-            if (request.getMcc()        != null) m.setMcc(request.getMcc());
             merchantRepository.save(m);
             auditLogService.log(AuditEntityType.MERCHANT, m.getId(), AuditAction.UPDATE, "Merchant updated: " + request.getName());
             return BusinessEntityResponse.fromMerchant(m);
         } else {
             Provider p = providerRepository.findByBusinessEntityId(businessEntityId)
                     .orElseThrow(() -> new BusinessException(ErrorCode.PROVIDER_NOT_FOUND));
-            if (request.getProviderType()  != null) p.setProviderType(request.getProviderType());
-            if (request.getProviderBrand() != null) p.setProviderBrand(request.getProviderBrand());
             providerRepository.save(p);
             auditLogService.log(AuditEntityType.PROVIDER, p.getId(), AuditAction.UPDATE, "Provider updated: " + request.getName());
             return BusinessEntityResponse.fromProvider(p);

@@ -1,7 +1,6 @@
 package com.payment.orchestration.businessentity.dto;
 
 import com.payment.orchestration.businessentity.enums.RegistrationFlow;
-import com.payment.orchestration.provider.enums.ProviderType;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -34,17 +33,4 @@ public class UpdateBusinessEntityRequest {
 
     @Size(max = 3)
     private String baseCurrency;
-
-    // Merchant-specific
-    @Size(max = 500)
-    private String websiteUrl;
-
-    @Pattern(regexp = "^[0-9]{4}$", message = "MCC must be 4 digits")
-    private String mcc;
-
-    // Provider-specific
-    private ProviderType providerType;
-
-    @Size(max = 255)
-    private String providerBrand;
 }

@@ -2,7 +2,6 @@ package com.payment.orchestration.provider.repository;
 
 import com.payment.orchestration.businessentity.enums.BusinessEntityStatus;
 import com.payment.orchestration.provider.entity.Provider;
-import com.payment.orchestration.provider.enums.ProviderType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -21,11 +20,9 @@ public interface ProviderRepository extends JpaRepository<Provider, UUID> {
             SELECT p FROM Provider p
             JOIN FETCH p.businessEntity be
             WHERE (:status IS NULL OR be.status = :status)
-              AND (:type IS NULL OR p.providerType = :type)
               AND LOWER(be.name) LIKE :search
             """)
     Page<Provider> findAllWithFilters(@Param("status") BusinessEntityStatus status,
-                                      @Param("type") ProviderType type,
                                       @Param("search") String search,
                                       Pageable pageable);
 }

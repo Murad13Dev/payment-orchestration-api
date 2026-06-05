@@ -7,7 +7,6 @@ import com.payment.orchestration.businessentity.enums.EntityType;
 import com.payment.orchestration.businessentity.enums.RegistrationFlow;
 import com.payment.orchestration.merchant.entity.Merchant;
 import com.payment.orchestration.provider.entity.Provider;
-import com.payment.orchestration.provider.enums.ProviderType;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -40,14 +39,6 @@ public class BusinessEntityResponse {
     private String               baseCurrency;
     private BusinessEntityStatus status;
 
-    // ── Merchant-specific (null for providers) ────────────────────────────────
-    private String               websiteUrl;
-    private String               mcc;
-
-    // ── Provider-specific (null for merchants) ────────────────────────────────
-    private ProviderType         providerType;
-    private String               providerBrand;
-
     private LocalDateTime        createdAt;
     private LocalDateTime        updatedAt;
 
@@ -70,8 +61,6 @@ public class BusinessEntityResponse {
                 .contactPhone(be.getContactPhone())
                 .baseCurrency(be.getBaseCurrency())
                 .status(be.getStatus())
-                .websiteUrl(merchant.getWebsiteUrl())
-                .mcc(merchant.getMcc())
                 .createdAt(merchant.getCreatedAt())
                 .updatedAt(merchant.getUpdatedAt())
                 .build();
@@ -94,8 +83,6 @@ public class BusinessEntityResponse {
                 .contactPhone(be.getContactPhone())
                 .baseCurrency(be.getBaseCurrency())
                 .status(be.getStatus())
-                .providerType(provider.getProviderType())
-                .providerBrand(provider.getProviderBrand())
                 .createdAt(provider.getCreatedAt())
                 .updatedAt(provider.getUpdatedAt())
                 .build();

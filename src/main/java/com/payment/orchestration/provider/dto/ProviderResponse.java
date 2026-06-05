@@ -3,7 +3,6 @@ package com.payment.orchestration.provider.dto;
 import com.payment.orchestration.businessentity.enums.BusinessEntityStatus;
 import com.payment.orchestration.businessentity.enums.RegistrationFlow;
 import com.payment.orchestration.provider.entity.Provider;
-import com.payment.orchestration.provider.enums.ProviderType;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -28,8 +27,6 @@ public class ProviderResponse {
     private String               contactPhone;
     private String               baseCurrency;
     private BusinessEntityStatus status;
-    private ProviderType         providerType;
-    private String               providerBrand;
     private LocalDateTime        createdAt;
     private LocalDateTime        updatedAt;
 
@@ -49,8 +46,6 @@ public class ProviderResponse {
                 .contactPhone(be.getContactPhone())
                 .baseCurrency(be.getBaseCurrency())
                 .status(be.getStatus())
-                .providerType(provider.getProviderType())
-                .providerBrand(provider.getProviderBrand())
                 .createdAt(provider.getCreatedAt())
                 .updatedAt(provider.getUpdatedAt())
                 .build();

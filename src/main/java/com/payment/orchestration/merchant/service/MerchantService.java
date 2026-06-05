@@ -49,8 +49,6 @@ public class MerchantService {
 
         Merchant merchant = Merchant.builder()
                 .businessEntity(businessEntity)
-                .websiteUrl(request.getWebsiteUrl())
-                .mcc(request.getMcc())
                 .build();
 
         MerchantResponse response = MerchantResponse.from(merchantRepository.save(merchant));

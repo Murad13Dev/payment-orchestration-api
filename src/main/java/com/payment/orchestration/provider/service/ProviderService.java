@@ -13,7 +13,6 @@ import com.payment.orchestration.common.response.PageResponse;
 import com.payment.orchestration.provider.dto.CreateProviderRequest;
 import com.payment.orchestration.provider.dto.ProviderResponse;
 import com.payment.orchestration.provider.entity.Provider;
-import com.payment.orchestration.provider.enums.ProviderType;
 import com.payment.orchestration.provider.repository.ProviderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -50,8 +49,6 @@ public class ProviderService {
 
         Provider provider = Provider.builder()
                 .businessEntity(businessEntity)
-                .providerType(request.getProviderType())
-                .providerBrand(request.getProviderBrand())
                 .build();
 
         ProviderResponse response = ProviderResponse.from(providerRepository.save(provider));
@@ -61,11 +58,10 @@ public class ProviderService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ProviderResponse> list(BusinessEntityStatus status, ProviderType type,
-                                               String search, Pageable pageable) {
+    public PageResponse<ProviderResponse> list(BusinessEntityStatus status, String search, Pageable pageable) {
         String pattern = "%" + (search != null ? search.toLowerCase() : "") + "%";
         return PageResponse.from(
-                providerRepository.findAllWithFilters(status, type, pattern, pageable)
+                providerRepository.findAllWithFilters(status, pattern, pageable)
                         .map(ProviderResponse::from)
         );
     }

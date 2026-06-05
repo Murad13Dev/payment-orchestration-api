@@ -4,8 +4,6 @@ import com.payment.orchestration.BaseIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MvcResult;
 
-import java.util.Map;
-
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -16,14 +14,7 @@ class ProviderControllerTest extends BaseIntegrationTest {
         POST("/api/providers", providerPayload("Stripe PSP"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.name").value("Stripe PSP"))
-                .andExpect(jsonPath("$.data.providerType").value("PSP"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"));
-    }
-
-    @Test
-    void createProvider_withMissingProviderType_returnsBadRequest() throws Exception {
-        POST("/api/providers", Map.of("name", "Test", "country", "US", "contactEmail", "t@t.com"))
-                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -34,17 +25,6 @@ class ProviderControllerTest extends BaseIntegrationTest {
         GET("/api/providers")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements").value(greaterThanOrEqualTo(2)));
-    }
-
-    @Test
-    void listProviders_filteredByType_returnsCorrect() throws Exception {
-        POST("/api/providers", Map.of("name", "Bank One", "country", "US",
-                "contactEmail", "bank@test.com", "providerType", "BANK"));
-        POST("/api/providers", providerPayload("PSP One"));
-
-        GET("/api/providers?type=BANK")
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.content[*].providerType", everyItem(is("BANK"))));
     }
 
     @Test
@@ -71,7 +51,7 @@ class ProviderControllerTest extends BaseIntegrationTest {
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        PATCH("/api/providers/" + id + "/status", Map.of("status", "DISABLED"))
+        PATCH("/api/providers/" + id + "/status", java.util.Map.of("status", "DISABLED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("DISABLED"));
     }

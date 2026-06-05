@@ -1,7 +1,6 @@
 package com.payment.orchestration.provider.entity;
 
 import com.payment.orchestration.businessentity.entity.BusinessEntity;
-import com.payment.orchestration.provider.enums.ProviderType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
@@ -32,12 +31,6 @@ public class Provider {
     /** Matches PaymentProviderAdapter.providerCode() — used by the adapter registry */
     @Column(length = 50, unique = true)
     private String code;
-
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private ProviderType providerType;
-
-    private String providerBrand;
 
     @CreatedDate
     @Column(nullable = false, updatable = false)

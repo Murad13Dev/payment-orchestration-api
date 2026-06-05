@@ -10,7 +10,7 @@ public enum ErrorCode {
 
     // Auth
     INVALID_CREDENTIALS("AUTH_001", "Invalid email or password", HttpStatus.UNAUTHORIZED),
-    INVALID_2FA_CODE("AUTH_002", "Invalid or expired 2FA code", HttpStatus.UNAUTHORIZED),
+    INVALID_2FA_CODE("AUTH_002", "Invalid or expired 2FA code", HttpStatus.UNPROCESSABLE_ENTITY),
     TOKEN_EXPIRED("AUTH_003", "Token has expired", HttpStatus.UNAUTHORIZED),
     TOKEN_INVALID("AUTH_004", "Token is invalid", HttpStatus.UNAUTHORIZED),
     ACCESS_DENIED("AUTH_005", "Access denied", HttpStatus.FORBIDDEN),

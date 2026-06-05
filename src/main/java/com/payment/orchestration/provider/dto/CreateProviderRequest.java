@@ -1,7 +1,6 @@
 package com.payment.orchestration.provider.dto;
 
 import com.payment.orchestration.businessentity.enums.RegistrationFlow;
-import com.payment.orchestration.provider.enums.ProviderType;
 import jakarta.validation.constraints.*;
 import lombok.Data;
 
@@ -39,10 +38,4 @@ public class CreateProviderRequest {
 
     @Size(max = 3)
     private String baseCurrency;
-
-    @NotNull(message = "Provider type is required")
-    private ProviderType providerType;
-
-    @Size(max = 255)
-    private String providerBrand;
 }
