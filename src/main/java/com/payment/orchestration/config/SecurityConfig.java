@@ -1,8 +1,6 @@
 package com.payment.orchestration.config;
 
 import com.payment.orchestration.auth.security.JwtAuthenticationFilter;
-import com.payment.orchestration.merchant.auth.MerchantApiAuthFilter;
-import com.payment.orchestration.merchant.idempotency.IdempotencyFilter;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -31,9 +29,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    private final JwtAuthenticationFilter  jwtAuthenticationFilter;
-    private final MerchantApiAuthFilter    merchantApiAuthFilter;
-    private final IdempotencyFilter        idempotencyFilter;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -48,16 +44,11 @@ public class SecurityConfig {
                                 "/actuator/health/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/v3/api-docs/**",
-                                "/checkout/**",
-                                "/webhooks/**"
+                                "/v3/api-docs/**"
                         ).permitAll()
-                        .requestMatchers("/v1/**").permitAll()  // MerchantApiAuthFilter handles auth
                         .requestMatchers("/admin/**").authenticated()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(merchantApiAuthFilter, UsernamePasswordAuthenticationFilter.class)
-                .addFilterAfter(idempotencyFilter, MerchantApiAuthFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) -> {

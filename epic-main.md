@@ -1,3 +1,5 @@
+C:\Users\User\Desktop\Project\payment-orchestration-dashboard bu menim front hissemdi.
+
 Task: Разработка первой части Payment Dashboard / Admin Backoffice
 1. Общая цель
 Необходимо разработать первую часть административного dashboard для платежной платформы.

@@ -7,7 +7,6 @@ import com.payment.orchestration.common.response.PageResponse;
 import com.payment.orchestration.provider.dto.CreateProviderRequest;
 import com.payment.orchestration.provider.dto.ProviderResponse;
 import com.payment.orchestration.provider.enums.ProviderType;
-import com.payment.orchestration.provider.onboarding.service.ProviderOnboardingService;
 import com.payment.orchestration.provider.service.ProviderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -26,17 +25,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProviderController {
 
-    private final ProviderService            providerService;
-    private final ProviderOnboardingService  onboardingService;
+    private final ProviderService providerService;
 
     @PostMapping
     @PreAuthorize("hasAuthority('PROVIDER_CREATE')")
     public ResponseEntity<ApiResponse<ProviderResponse>> create(@Valid @RequestBody CreateProviderRequest request) {
-        ProviderResponse response = providerService.create(request);
-        onboardingService.initChecklist(response.getId());
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success(response,
-                        "Provider created. Onboarding checklist initialized — complete all required items before go-live."));
+                .body(ApiResponse.success(providerService.create(request), "Provider created successfully"));
     }
 
     @GetMapping

@@ -1,0 +1,41 @@
+-- Drop all non-epic tables (foreign key children first)
+DROP TABLE IF EXISTS
+    payment_events,
+    payment_attempts,
+    refund_attempts,
+    refunds,
+    withdrawal_attempts,
+    withdrawals,
+    payment_fees,
+    ledger_entries,
+    balances,
+    accounts,
+    settlement_items,
+    settlements,
+    reconciliation_items,
+    reconciliation_imports,
+    checkout_sessions,
+    idempotency_keys,
+    payments,
+    terminal_credentials,
+    provider_webhook_events,
+    merchant_webhook_events,
+    job_execution_logs,
+    stored_files,
+    risk_checks,
+    velocity_limits,
+    blocked_countries,
+    blocked_emails,
+    dispute_events,
+    disputes,
+    notifications,
+    backup_history,
+    incidents,
+    provider_checklists,
+    consistency_issues,
+    consistency_reports,
+    feature_flags
+CASCADE;
+
+-- Remove non-epic column from shops
+ALTER TABLE shops DROP COLUMN IF EXISTS test_mode;
