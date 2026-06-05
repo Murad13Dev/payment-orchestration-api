@@ -95,6 +95,25 @@ public class AdminUserManagementController {
                 "2FA has been reset. The user must re-enroll on next login.");
     }
 
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Permanently delete an admin user")
+    public void delete(
+            @PathVariable UUID id,
+            @AuthenticationPrincipal AdminPrincipal principal) {
+        service.delete(id, principal);
+    }
+
+    @PatchMapping("/{id}/permissions")
+    @Operation(summary = "Update custom permissions for a user (adds to role defaults)")
+    public ApiResponse<AdminUserResponse> updatePermissions(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdatePermissionsRequest request,
+            @AuthenticationPrincipal AdminPrincipal principal) {
+        return ApiResponse.success(service.updatePermissions(id, request, principal),
+                "Permissions updated successfully.");
+    }
+
     @PostMapping("/{id}/reset-password")
     @Operation(
             summary = "Reset admin password",

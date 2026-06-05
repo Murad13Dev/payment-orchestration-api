@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -152,6 +153,46 @@ public class AdminUserManagementService {
                 AuditEntityType.ADMIN_USER, user.getId(),
                 AuditAction.TWO_FA_RESET,
                 "2FA reset for: " + user.getEmail());
+
+        return AdminUserResponse.from(user);
+    }
+
+    @Transactional
+    public void delete(UUID targetId, AdminPrincipal actor) {
+        guardSelfModification(targetId, actor);
+        AdminUser user = findOrThrow(targetId);
+
+        if (user.getRole() == AdminRole.SUPER_ADMIN) {
+            long activeSuperAdmins = adminUserRepository
+                    .countByRoleAndStatus(AdminRole.SUPER_ADMIN, AdminStatus.ACTIVE);
+            if (activeSuperAdmins <= 1) {
+                throw new BusinessException(ErrorCode.CANNOT_DISABLE_LAST_SUPER_ADMIN);
+            }
+        }
+
+        auditLogService.log(actor.getId(), actor.getEmail(),
+                AuditEntityType.ADMIN_USER, user.getId(),
+                AuditAction.DELETED,
+                "Admin user deleted: " + user.getEmail());
+
+        adminUserRepository.delete(user);
+    }
+
+    @Transactional
+    public AdminUserResponse updatePermissions(UUID targetId, UpdatePermissionsRequest request, AdminPrincipal actor) {
+        AdminUser user = findOrThrow(targetId);
+
+        List<String> custom = request.getCustomPermissions().stream()
+                .map(Enum::name)
+                .distinct()
+                .toList();
+        user.setCustomPermissions(custom);
+        adminUserRepository.save(user);
+
+        auditLogService.log(actor.getId(), actor.getEmail(),
+                AuditEntityType.ADMIN_USER, user.getId(),
+                AuditAction.PERMISSIONS_UPDATED,
+                "Custom permissions updated for: " + user.getEmail());
 
         return AdminUserResponse.from(user);
     }

@@ -13,5 +13,7 @@ public enum AuditAction {
     PASSWORD_RESET,
     TWO_FA_RESET,
     DISABLED,
-    ENABLED
+    ENABLED,
+    DELETED,
+    PERMISSIONS_UPDATED
 }
