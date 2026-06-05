@@ -22,6 +22,6 @@ public class CreateTerminalRequest {
     @Size(max = 500)
     private String description;
 
-    @NotEmpty(message = "Credentials must not be empty")
+    @NotNull(message = "Credentials must not be null")
     private Map<String, Object> credentials;
 }
