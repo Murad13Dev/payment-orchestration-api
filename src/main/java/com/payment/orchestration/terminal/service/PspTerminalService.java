@@ -19,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collections;
 import java.util.UUID;
 
 @Service
@@ -38,7 +39,7 @@ public class PspTerminalService {
                 .provider(provider)
                 .name(request.getName())
                 .description(request.getDescription())
-                .credentials(request.getCredentials())
+                .credentials(request.getCredentials() != null ? request.getCredentials() : Collections.emptyMap())
                 .status(PspTerminalStatus.ACTIVE)
                 .build();
 
