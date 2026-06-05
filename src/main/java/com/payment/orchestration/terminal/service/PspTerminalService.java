@@ -37,10 +37,10 @@ public class PspTerminalService {
 
         PspTerminal terminal = PspTerminal.builder()
                 .provider(provider)
+                .providerBrand(request.getProviderBrand())
                 .name(request.getName())
-                .description(request.getDescription())
                 .credentials(request.getCredentials() != null ? request.getCredentials() : Collections.emptyMap())
-                .status(PspTerminalStatus.ACTIVE)
+                .status(request.getStatus())
                 .build();
 
         TerminalResponse response = TerminalResponse.from(pspTerminalRepository.save(terminal), true);

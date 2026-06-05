@@ -18,8 +18,8 @@ public class TerminalResponse {
     private UUID              id;
     private UUID              providerId;
     private String            providerName;
+    private String            providerBrand;
     private String            name;
-    private String            description;
     private PspTerminalStatus status;
 
     // Returned on create and detail — null on list to avoid exposing secrets
@@ -34,8 +34,8 @@ public class TerminalResponse {
                 .id(terminal.getId())
                 .providerId(terminal.getProvider().getId())
                 .providerName(be.getName())
+                .providerBrand(terminal.getProviderBrand())
                 .name(terminal.getName())
-                .description(terminal.getDescription())
                 .status(terminal.getStatus())
                 .credentials(includeCredentials ? terminal.getCredentials() : null)
                 .createdAt(terminal.getCreatedAt())

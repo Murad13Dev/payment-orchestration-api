@@ -61,7 +61,7 @@ public class ShopService {
                 .webhookUrl(request.getWebhookUrl())
                 .signingKey(encrypted)
                 .signingKeyPrefix(prefix)
-                .status(ShopStatus.ACTIVE)
+                .status(request.getStatus() != null ? request.getStatus() : ShopStatus.ACTIVE)
                 .build());
 
         processingSettingsRepository.save(ShopProcessingSettings.defaultFor(shop));

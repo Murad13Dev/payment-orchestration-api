@@ -34,6 +34,9 @@ public class PspTerminal {
     @Column(nullable = false)
     private String name;
 
+    @Column(nullable = false)
+    private String providerBrand;
+
     private String description;
 
     @Convert(converter = JsonMapConverter.class)
