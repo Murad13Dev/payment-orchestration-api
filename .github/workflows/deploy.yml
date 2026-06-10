@@ -18,6 +18,9 @@ jobs:
     name: Deploy to ${{ github.event.inputs.environment }}
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.environment }}
+    permissions:
+      contents: read
+      packages: read
 
     steps:
       - name: Checkout
@@ -39,15 +42,29 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Deploy
+        uses: appleboy/ssh-action@v1
         env:
-          IMAGE_TAG: ${{ steps.tag.outputs.tag }}
-          ENVIRONMENT: ${{ github.event.inputs.environment }}
-          # Secrets must be configured per environment in GitHub repository settings:
-          # DB_HOST, DB_PASSWORD, JWT_SECRET, ENCRYPTION_MASTER_KEY, ...
-        run: |
-          echo "Deploying ghcr.io/${{ github.repository }}:${IMAGE_TAG} to ${ENVIRONMENT}"
-          # Replace this step with your actual deploy command, e.g.:
-          #   docker compose pull && docker compose up -d
-          #   kubectl set image deployment/api api=ghcr.io/...
-          #   ssh user@host "docker pull ... && docker restart ..."
-          echo "Deploy step: configure for your infrastructure."
+          IMAGE: ghcr.io/${{ github.repository }}:${{ steps.tag.outputs.tag }}
+          CONTAINER_NAME: payment_api_${{ github.event.inputs.environment }}
+          ENV_FILE: ${{ vars.ENV_FILE_PATH }}
+          APP_PORT: ${{ vars.APP_PORT || '8080' }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: IMAGE,CONTAINER_NAME,ENV_FILE,APP_PORT,GHCR_USER,GHCR_TOKEN
+          script: |
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker pull "$IMAGE"
+            docker stop "$CONTAINER_NAME" 2>/dev/null || true
+            docker rm "$CONTAINER_NAME" 2>/dev/null || true
+            docker run -d \
+              --name "$CONTAINER_NAME" \
+              --env-file "$ENV_FILE" \
+              -p "$APP_PORT":8080 \
+              --restart unless-stopped \
+              "$IMAGE"
+            docker image prune -f
