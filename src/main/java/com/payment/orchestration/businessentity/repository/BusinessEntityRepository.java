@@ -16,6 +16,8 @@ public interface BusinessEntityRepository extends JpaRepository<BusinessEntity, 
 
     boolean existsByContactEmail(String contactEmail);
 
+    long countByEntityType(EntityType entityType);
+
     Optional<BusinessEntity> findById(UUID id);
 
     @Query(value = """
