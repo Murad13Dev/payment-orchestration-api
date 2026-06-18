@@ -44,4 +44,11 @@ public interface CheckoutOptionRepository extends JpaRepository<CheckoutOption, 
             WHERE o.id = :id
             """)
     Optional<CheckoutOption> findByIdWithFields(@Param("id") UUID id);
+
+    @Query("""
+            SELECT COUNT(o) FROM CheckoutOption o
+            WHERE o.status = com.payment.orchestration.checkoutoption.enums.CheckoutOptionStatus.ENABLED
+              AND o.connector IS NULL
+            """)
+    long countEnabledWithoutConnector();
 }

@@ -12,6 +12,8 @@ import java.util.UUID;
 
 public interface PspTerminalRepository extends JpaRepository<PspTerminal, UUID> {
 
+    long countByStatus(PspTerminalStatus status);
+
     @Query("""
             SELECT t FROM PspTerminal t
             JOIN FETCH t.provider p

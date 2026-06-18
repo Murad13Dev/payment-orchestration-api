@@ -15,6 +15,35 @@ public interface ShopRepository extends JpaRepository<Shop, UUID> {
 
     List<Shop> findByMerchantId(UUID merchantId);
 
+    long countByStatus(ShopStatus status);
+
+    @Query("""
+            SELECT COUNT(DISTINCT s) FROM Shop s
+            WHERE NOT EXISTS (
+                SELECT c FROM ShopConnector c
+                WHERE c.shop = s
+                  AND c.status = com.payment.orchestration.connector.enums.ConnectorStatus.ACTIVE
+            )
+            """)
+    long countShopsWithoutActiveConnector();
+
+    @Query("""
+            SELECT COUNT(DISTINCT s) FROM Shop s
+            WHERE s.status = com.payment.orchestration.shop.enums.ShopStatus.ACTIVE
+              AND NOT EXISTS (
+                SELECT k FROM ShopApiKey k
+                WHERE k.shop = s
+                  AND k.status = com.payment.orchestration.apikey.enums.ApiKeyStatus.ACTIVE
+              )
+            """)
+    long countActiveShopsWithoutApiKey();
+
+    @Query("SELECT COUNT(s) FROM Shop s WHERE s.webhookUrl IS NULL OR s.webhookUrl = ''")
+    long countShopsMissingWebhook();
+
+    @Query("SELECT COUNT(s) FROM Shop s WHERE s.returnUrl IS NULL OR s.returnUrl = ''")
+    long countShopsMissingReturnUrl();
+
     @Query("""
             SELECT s FROM Shop s
             JOIN FETCH s.merchant m

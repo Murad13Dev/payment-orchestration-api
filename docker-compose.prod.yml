@@ -1,0 +1,80 @@
+# ──────────────────────────────────────────────────────────────────────────────
+#  PRODUCTION compose — runs Postgres + Redis + the backend on a private network.
+#
+#  Designed to coexist safely with other services on a shared server:
+#    • Postgres/Redis publish NO host ports (only reachable on payment_net).
+#    • Backend binds to 127.0.0.1 only — your nginx reverse-proxies it.
+#    • Dedicated project name, container names (_prod suffix), network and volumes.
+#
+#  Usage on the server (done by .github/workflows/deploy.yml):
+#    cd /opt/payment           # must contain this file + a `.env` (see .env.prod.example)
+#    BACKEND_IMAGE=ghcr.io/<owner>/payment-orchestration-api:<tag> \
+#      docker compose -f docker-compose.prod.yml pull
+#    docker compose -f docker-compose.prod.yml up -d
+#
+#  Flyway migrations (V001…V069) run automatically on backend startup.
+# ──────────────────────────────────────────────────────────────────────────────
+name: payment-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: payment_postgres_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${DB_NAME:-payment_orchestration}
+      POSTGRES_USER:     ${DB_USERNAME:-payment_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks: [payment_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-payment_user} -d ${DB_NAME:-payment_orchestration}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: payment_redis_prod
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks: [payment_net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE must be set (ghcr.io/<owner>/payment-orchestration-api:<tag>)}
+    container_name: payment_api_prod
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    # All app secrets (JWT, encryption, admin, CORS, …) come from this file.
+    env_file: [.env]
+    # These override whatever is in .env so the app always reaches the compose services.
+    environment:
+      DB_HOST:    postgres
+      DB_PORT:    5432
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    # Bind to localhost only — expose publicly through your nginx, never directly.
+    # APP_PORT (loopback) must match the proxy_pass port in nginx-dashboard.conf.
+    ports:
+      - "127.0.0.1:${APP_PORT:-18080}:8080"
+    volumes:
+      - uploads:/app/uploads
+    networks: [payment_net]
+
+volumes:
+  pg_data:
+  redis_data:
+  uploads:
+
+networks:
+  payment_net:
+    name: payment_net

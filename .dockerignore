@@ -1,0 +1,28 @@
+# Keep the Docker build context small and free of anything that isn't the app.
+# (The Dockerfile only COPYs pom.xml + src, so these never reach the image anyway —
+#  this just speeds up builds and guarantees no stray files in the context.)
+
+.git/
+.github/
+.idea/
+target/
+out/
+
+# Local / runtime artifacts
+uploads/
+.playwright-mcp/
+*.png
+*.jpg
+*.jpeg
+*.log
+logs/
+
+# Secrets & local config (never bake into an image)
+.env
+.env.*
+application-local.yml
+application-secrets.yml
+
+# Docs & compose (used by the repo/server, not needed inside the image)
+*.md
+docker-compose*.yml

@@ -70,6 +70,13 @@ public interface ShopConnectorRepository extends JpaRepository<ShopConnector, UU
             """)
     Optional<ShopConnector> findByIdWithFilters(@Param("id") UUID id);
 
+    @Query("""
+            SELECT COUNT(c) FROM ShopConnector c
+            WHERE c.status = com.payment.orchestration.connector.enums.ConnectorStatus.ACTIVE
+              AND c.pspTerminal.status = com.payment.orchestration.terminal.enums.PspTerminalStatus.DISABLED
+            """)
+    long countActiveConnectorsWithDisabledTerminal();
+
     /**
      * Loads all ACTIVE connectors for a shop with their filters and terminal eagerly.
      * Used exclusively by the routing engine to avoid N+1 queries during filter evaluation.

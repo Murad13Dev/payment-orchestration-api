@@ -1,5 +1,7 @@
 name: Deploy
 
+# Manual deploy. The image is built & pushed to GHCR by docker.yml on every push to main.
+# This workflow ships docker-compose.prod.yml to the server and (re)starts the stack.
 on:
   workflow_dispatch:
     inputs:
@@ -9,9 +11,9 @@ on:
         type: choice
         options: [ staging, production ]
       image_tag:
-        description: "Docker image tag to deploy (leave empty for latest)"
+        description: "Image tag to deploy (blank = main-<shortsha> of this commit)"
         required: false
-        default: "latest"
+        default: ""
 
 jobs:
   deploy:
@@ -26,45 +28,55 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate — block non-main deploys to production
+      - name: Block non-main production deploys
         if: github.event.inputs.environment == 'production' && github.ref != 'refs/heads/main'
         run: |
           echo "::error::Production deploys are only allowed from the main branch."
           exit 1
 
-      - name: Set image tag
-        id: tag
+      - name: Resolve image (lowercase owner) + tag
+        id: img
         run: |
+          NAME="$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
           TAG="${{ github.event.inputs.image_tag }}"
-          if [ -z "$TAG" ] || [ "$TAG" = "latest" ]; then
-            TAG="main-$(git rev-parse --short HEAD)"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          [ -z "$TAG" ] && TAG="main-$(git rev-parse --short HEAD)"
+          echo "image=ghcr.io/${NAME}:${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Deploy
-        uses: appleboy/ssh-action@v1
-        env:
-          IMAGE: ghcr.io/${{ github.repository }}:${{ steps.tag.outputs.tag }}
-          CONTAINER_NAME: payment_api_${{ github.event.inputs.environment }}
-          ENV_FILE: ${{ vars.ENV_FILE_PATH }}
-          APP_PORT: ${{ vars.APP_PORT || '8080' }}
-          GHCR_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Copy compose file to server
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.SSH_HOST }}
           port: ${{ secrets.SSH_PORT || 22 }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
-          envs: IMAGE,CONTAINER_NAME,ENV_FILE,APP_PORT,GHCR_USER,GHCR_TOKEN
+          source: docker-compose.prod.yml
+          target: ${{ vars.DEPLOY_DIR || '/opt/payment' }}
+
+      - name: Pull image & (re)start stack
+        uses: appleboy/ssh-action@v1
+        env:
+          BACKEND_IMAGE: ${{ steps.img.outputs.image }}
+          DEPLOY_DIR:    ${{ vars.DEPLOY_DIR || '/opt/payment' }}
+          APP_PORT:      ${{ vars.APP_PORT || '18080' }}
+          GHCR_USER:     ${{ github.actor }}
+          GHCR_TOKEN:    ${{ secrets.GITHUB_TOKEN }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: BACKEND_IMAGE,DEPLOY_DIR,APP_PORT,GHCR_USER,GHCR_TOKEN
           script: |
+            set -euo pipefail
+            cd "$DEPLOY_DIR"
+            if [ ! -f .env ]; then
+              echo "::error::$DEPLOY_DIR/.env is missing — create it from .env.prod.example before deploying."
+              exit 1
+            fi
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-            docker pull "$IMAGE"
-            docker stop "$CONTAINER_NAME" 2>/dev/null || true
-            docker rm "$CONTAINER_NAME" 2>/dev/null || true
-            docker run -d \
-              --name "$CONTAINER_NAME" \
-              --env-file "$ENV_FILE" \
-              -p "$APP_PORT":8080 \
-              --restart unless-stopped \
-              "$IMAGE"
+            export BACKEND_IMAGE APP_PORT
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d
+            docker logout ghcr.io || true
             docker image prune -f
+            echo "Deployed $BACKEND_IMAGE"

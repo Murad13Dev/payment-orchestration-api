@@ -1,12 +1,16 @@
 package com.payment.orchestration.dashboard.service;
 
+import com.payment.orchestration.apikey.repository.ShopApiKeyRepository;
 import com.payment.orchestration.auditlog.repository.AuditLogRepository;
 import com.payment.orchestration.businessentity.enums.EntityType;
 import com.payment.orchestration.businessentity.repository.BusinessEntityRepository;
+import com.payment.orchestration.checkoutoption.repository.CheckoutOptionRepository;
 import com.payment.orchestration.connector.repository.ShopConnectorRepository;
 import com.payment.orchestration.dashboard.dto.DashboardStatsResponse;
 import com.payment.orchestration.dashboard.dto.DashboardStatsResponse.*;
+import com.payment.orchestration.shop.enums.ShopStatus;
 import com.payment.orchestration.shop.repository.ShopRepository;
+import com.payment.orchestration.terminal.enums.PspTerminalStatus;
 import com.payment.orchestration.terminal.repository.PspTerminalRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -29,12 +33,15 @@ public class DashboardService {
     private final PspTerminalRepository     pspTerminalRepository;
     private final ShopRepository            shopRepository;
     private final ShopConnectorRepository   shopConnectorRepository;
+    private final CheckoutOptionRepository  checkoutOptionRepository;
+    private final ShopApiKeyRepository      shopApiKeyRepository;
     private final AuditLogRepository        auditLogRepository;
 
     @Transactional(readOnly = true)
     public DashboardStatsResponse getStats() {
         return DashboardStatsResponse.builder()
                 .counters(buildCounters())
+                .warnings(buildWarnings())
                 .topMerchants(buildTopMerchants())
                 .terminalHealth(buildTerminalHealth())
                 .recentActivity(buildRecentActivity())
@@ -43,19 +50,95 @@ public class DashboardService {
     }
 
     private Counters buildCounters() {
-        long merchants  = businessEntityRepository.countByEntityType(EntityType.MERCHANT);
-        long providers  = businessEntityRepository.countByEntityType(EntityType.PROVIDER);
-        long terminals  = pspTerminalRepository.count();
-        long shops      = shopRepository.count();
-        long connectors = shopConnectorRepository.count();
+        long merchants        = businessEntityRepository.countByEntityType(EntityType.MERCHANT);
+        long providers        = businessEntityRepository.countByEntityType(EntityType.PROVIDER);
+        long terminals        = pspTerminalRepository.count();
+        long disabledTerminals= pspTerminalRepository.countByStatus(PspTerminalStatus.DISABLED);
+        long shops            = shopRepository.count();
+        long activeShops      = shopRepository.countByStatus(ShopStatus.ACTIVE);
+        long inactiveShops    = shopRepository.countByStatus(ShopStatus.INACTIVE);
+        long connectors       = shopConnectorRepository.count();
+        long checkoutOptions  = checkoutOptionRepository.count();
+        long apiKeys          = shopApiKeyRepository.count();
 
         return Counters.builder()
                 .merchants(merchants)
                 .providers(providers)
                 .terminals(terminals)
+                .disabledTerminals(disabledTerminals)
                 .shops(shops)
+                .activeShops(activeShops)
+                .inactiveShops(inactiveShops)
                 .connectors(connectors)
+                .checkoutOptions(checkoutOptions)
+                .apiKeys(apiKeys)
                 .build();
+    }
+
+    private List<Warning> buildWarnings() {
+        List<Warning> warnings = new ArrayList<>();
+
+        long shopsNoConnector = shopRepository.countShopsWithoutActiveConnector();
+        if (shopsNoConnector > 0) {
+            warnings.add(Warning.builder()
+                    .type("SHOPS_WITHOUT_CONNECTORS")
+                    .severity("HIGH")
+                    .message(shopsNoConnector + " shop(s) have no active connectors — payments cannot be routed")
+                    .count(shopsNoConnector)
+                    .build());
+        }
+
+        long activeShopsNoKey = shopRepository.countActiveShopsWithoutApiKey();
+        if (activeShopsNoKey > 0) {
+            warnings.add(Warning.builder()
+                    .type("ACTIVE_SHOPS_WITHOUT_API_KEYS")
+                    .severity("HIGH")
+                    .message(activeShopsNoKey + " active shop(s) have no active API keys")
+                    .count(activeShopsNoKey)
+                    .build());
+        }
+
+        long activeConnDisabledTerm = shopConnectorRepository.countActiveConnectorsWithDisabledTerminal();
+        if (activeConnDisabledTerm > 0) {
+            warnings.add(Warning.builder()
+                    .type("DISABLED_TERMINALS_IN_CONNECTORS")
+                    .severity("HIGH")
+                    .message(activeConnDisabledTerm + " active connector(s) reference disabled PSP terminals")
+                    .count(activeConnDisabledTerm)
+                    .build());
+        }
+
+        long optionsNoConnector = checkoutOptionRepository.countEnabledWithoutConnector();
+        if (optionsNoConnector > 0) {
+            warnings.add(Warning.builder()
+                    .type("CHECKOUT_OPTIONS_WITHOUT_CONNECTOR")
+                    .severity("MEDIUM")
+                    .message(optionsNoConnector + " enabled checkout option(s) have no linked connector")
+                    .count(optionsNoConnector)
+                    .build());
+        }
+
+        long shopsNoWebhook = shopRepository.countShopsMissingWebhook();
+        if (shopsNoWebhook > 0) {
+            warnings.add(Warning.builder()
+                    .type("SHOPS_MISSING_WEBHOOK")
+                    .severity("MEDIUM")
+                    .message(shopsNoWebhook + " shop(s) are missing a webhook URL")
+                    .count(shopsNoWebhook)
+                    .build());
+        }
+
+        long shopsNoReturn = shopRepository.countShopsMissingReturnUrl();
+        if (shopsNoReturn > 0) {
+            warnings.add(Warning.builder()
+                    .type("SHOPS_MISSING_RETURN_URL")
+                    .severity("LOW")
+                    .message(shopsNoReturn + " shop(s) are missing a return URL")
+                    .count(shopsNoReturn)
+                    .build());
+        }
+
+        return warnings;
     }
 
     private List<MerchantRow> buildTopMerchants() {

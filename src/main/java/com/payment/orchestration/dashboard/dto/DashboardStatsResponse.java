@@ -15,6 +15,7 @@ import java.util.UUID;
 public class DashboardStatsResponse {
 
     private Counters            counters;
+    private List<Warning>       warnings;
     private List<MerchantRow>   topMerchants;
     private List<TerminalRow>   terminalHealth;
     private List<ActivityRow>   recentActivity;
@@ -26,8 +27,22 @@ public class DashboardStatsResponse {
         private long merchants;
         private long providers;
         private long terminals;
+        private long disabledTerminals;
         private long shops;
+        private long activeShops;
+        private long inactiveShops;
         private long connectors;
+        private long checkoutOptions;
+        private long apiKeys;
+    }
+
+    @Getter
+    @Builder
+    public static class Warning {
+        private String type;
+        private String severity;
+        private String message;
+        private long   count;
     }
 
     @Getter

@@ -32,3 +32,11 @@ logs/
 
 ### Internal planning docs
 roadmap*.md
+EPIC-MAIN-IMPL.md
+
+### Test & local artifacts (screenshots, Playwright MCP, runtime uploads)
+.playwright-mcp/
+*.png
+*.jpg
+*.jpeg
+uploads/
