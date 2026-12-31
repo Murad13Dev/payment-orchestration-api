@@ -14,10 +14,10 @@ class AuditLogControllerTest extends BaseIntegrationTest {
     @Test
     void listAuditLogs_afterLogin_containsLoginEvent() throws Exception {
         // Perform a login which generates an audit log
-        POST_NOAUTH("/api/auth/login",
+        POST_NOAUTH("/admin/auth/login",
                 Map.of("email", "admin@payment.com", "password", "Admin@123456!"));
 
-        GET("/api/audit-logs?action=LOGIN")
+        GET("/admin/audit-logs?action=LOGIN")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content", hasSize(greaterThanOrEqualTo(1))))
                 .andExpect(jsonPath("$.data.content[0].action").value("LOGIN"))
@@ -27,11 +27,11 @@ class AuditLogControllerTest extends BaseIntegrationTest {
 
     @Test
     void listAuditLogs_afterMerchantCreated_containsCreateEvent() throws Exception {
-        MvcResult result = POST("/api/merchants", merchantPayload("Audit Merchant")).andReturn();
+        MvcResult result = POST("/admin/merchants", merchantPayload("Audit Merchant")).andReturn();
         String merchantId = objectMapper.readTree(result.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        GET("/api/audit-logs?entityType=MERCHANT&action=CREATE")
+        GET("/admin/audit-logs?entityType=MERCHANT&action=CREATE")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content", hasSize(greaterThanOrEqualTo(1))))
                 .andExpect(jsonPath("$.data.content[0].action").value("CREATE"))
@@ -41,13 +41,13 @@ class AuditLogControllerTest extends BaseIntegrationTest {
 
     @Test
     void listAuditLogs_afterStatusChange_containsStatusChangedEvent() throws Exception {
-        MvcResult create = POST("/api/merchants", merchantPayload("Status Merchant")).andReturn();
+        MvcResult create = POST("/admin/merchants", merchantPayload("Status Merchant")).andReturn();
         String merchantId = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        PATCH("/api/merchants/" + merchantId + "/status", Map.of("status", "DISABLED"));
+        PATCH("/admin/merchants/" + merchantId + "/status", Map.of("status", "DISABLED"));
 
-        GET("/api/audit-logs?entityType=MERCHANT&action=STATUS_CHANGED")
+        GET("/admin/audit-logs?entityType=MERCHANT&action=STATUS_CHANGED")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].action").value("STATUS_CHANGED"))
                 .andExpect(jsonPath("$.data.content[0].description", containsString("DISABLED")));
@@ -55,12 +55,12 @@ class AuditLogControllerTest extends BaseIntegrationTest {
 
     @Test
     void listAuditLogs_filteredByEntityId_returnsCorrectLogs() throws Exception {
-        MvcResult m1 = POST("/api/merchants", merchantPayload("Merchant A")).andReturn();
-        MvcResult m2 = POST("/api/merchants", merchantPayload("Merchant B")).andReturn();
+        MvcResult m1 = POST("/admin/merchants", merchantPayload("Merchant A")).andReturn();
+        MvcResult m2 = POST("/admin/merchants", merchantPayload("Merchant B")).andReturn();
         String m1Id = objectMapper.readTree(m1.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        GET("/api/audit-logs?entityId=" + m1Id)
+        GET("/admin/audit-logs?entityId=" + m1Id)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[*].entityId", everyItem(is(m1Id))));
     }
@@ -69,10 +69,10 @@ class AuditLogControllerTest extends BaseIntegrationTest {
     void listAuditLogs_pagination_works() throws Exception {
         // Create several entities to generate logs
         for (int i = 0; i < 5; i++) {
-            POST("/api/merchants", merchantPayload("Paged Merchant " + i));
+            POST("/admin/merchants", merchantPayload("Paged Merchant " + i));
         }
 
-        GET("/api/audit-logs?page=0&size=3")
+        GET("/admin/audit-logs?page=0&size=3")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.size").value(3))
                 .andExpect(jsonPath("$.data.totalElements").value(greaterThanOrEqualTo(5)));
@@ -80,17 +80,17 @@ class AuditLogControllerTest extends BaseIntegrationTest {
 
     @Test
     void listAuditLogs_afterSigningKeyRegenerated_containsEvent() throws Exception {
-        MvcResult merchant = POST("/api/merchants", merchantPayload("Key Merchant")).andReturn();
+        MvcResult merchant = POST("/admin/merchants", merchantPayload("Key Merchant")).andReturn();
         String merchantId = objectMapper.readTree(merchant.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        MvcResult shop = POST("/api/shops", Map.of("merchantId", merchantId, "name", "Key Shop")).andReturn();
+        MvcResult shop = POST("/admin/shops", Map.of("merchantId", merchantId, "name", "Key Shop")).andReturn();
         String shopId = objectMapper.readTree(shop.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        POST("/api/shops/" + shopId + "/signing-key/regenerate", null);
+        POST("/admin/shops/" + shopId + "/signing-key/regenerate", null);
 
-        GET("/api/audit-logs?entityType=SHOP&action=SIGNING_KEY_REGENERATED")
+        GET("/admin/audit-logs?entityType=SHOP&action=SIGNING_KEY_REGENERATED")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content", hasSize(greaterThanOrEqualTo(1))))
                 .andExpect(jsonPath("$.data.content[0].action").value("SIGNING_KEY_REGENERATED"));
@@ -98,10 +98,10 @@ class AuditLogControllerTest extends BaseIntegrationTest {
 
     @Test
     void listAuditLogs_withoutFilters_returnsLatestFirst() throws Exception {
-        POST("/api/merchants", merchantPayload("First"));
-        POST("/api/merchants", merchantPayload("Second"));
+        POST("/admin/merchants", merchantPayload("First"));
+        POST("/admin/merchants", merchantPayload("Second"));
 
-        GET("/api/audit-logs?entityType=MERCHANT&action=CREATE")
+        GET("/admin/audit-logs?entityType=MERCHANT&action=CREATE")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content[0].description", containsString("Second")));
     }

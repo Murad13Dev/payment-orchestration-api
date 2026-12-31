@@ -11,7 +11,7 @@ class ProviderControllerTest extends BaseIntegrationTest {
 
     @Test
     void createProvider_withValidData_returnsCreated() throws Exception {
-        POST("/api/providers", providerPayload("Stripe PSP"))
+        POST("/admin/providers", providerPayload("Stripe PSP"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.name").value("Stripe PSP"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"));
@@ -19,39 +19,39 @@ class ProviderControllerTest extends BaseIntegrationTest {
 
     @Test
     void listProviders_returnsPagedResults() throws Exception {
-        POST("/api/providers", providerPayload("Provider A"));
-        POST("/api/providers", providerPayload("Provider B"));
+        POST("/admin/providers", providerPayload("Provider A"));
+        POST("/admin/providers", providerPayload("Provider B"));
 
-        GET("/api/providers")
+        GET("/admin/providers")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements").value(greaterThanOrEqualTo(2)));
     }
 
     @Test
     void getProviderById_withValidId_returnsProvider() throws Exception {
-        MvcResult create = POST("/api/providers", providerPayload("Get Provider")).andReturn();
+        MvcResult create = POST("/admin/providers", providerPayload("Get Provider")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        GET("/api/providers/" + id)
+        GET("/admin/providers/" + id)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("Get Provider"));
     }
 
     @Test
     void getProviderById_nonExistent_returnsNotFound() throws Exception {
-        GET("/api/providers/00000000-0000-0000-0000-000000000000")
+        GET("/admin/providers/00000000-0000-0000-0000-000000000000")
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value("PROVIDER_001"));
     }
 
     @Test
     void updateProviderStatus_succeeds() throws Exception {
-        MvcResult create = POST("/api/providers", providerPayload("Toggle Provider")).andReturn();
+        MvcResult create = POST("/admin/providers", providerPayload("Toggle Provider")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        PATCH("/api/providers/" + id + "/status", java.util.Map.of("status", "DISABLED"))
+        PATCH("/admin/providers/" + id + "/status", java.util.Map.of("status", "DISABLED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("DISABLED"));
     }

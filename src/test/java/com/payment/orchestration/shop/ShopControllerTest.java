@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ShopControllerTest extends BaseIntegrationTest {
 
     private String createMerchant() throws Exception {
-        MvcResult r = POST("/api/merchants", merchantPayload("Shop Merchant")).andReturn();
+        MvcResult r = POST("/admin/merchants", merchantPayload("Shop Merchant")).andReturn();
         return objectMapper.readTree(r.getResponse().getContentAsString()).path("data").path("id").asText();
     }
 
@@ -25,7 +25,7 @@ class ShopControllerTest extends BaseIntegrationTest {
     void createShop_returnsCreatedWithSigningKey() throws Exception {
         String merchantId = createMerchant();
 
-        POST("/api/shops", shopPayload(merchantId, "My Shop"))
+        POST("/admin/shops", shopPayload(merchantId, "My Shop"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.name").value("My Shop"))
                 .andExpect(jsonPath("$.data.status").value("ACTIVE"))
@@ -37,25 +37,25 @@ class ShopControllerTest extends BaseIntegrationTest {
     @Test
     void createShop_autoCreatesProcessingAndCheckoutSettings() throws Exception {
         String merchantId = createMerchant();
-        MvcResult create = POST("/api/shops", shopPayload(merchantId, "Settings Shop")).andReturn();
+        MvcResult create = POST("/admin/shops", shopPayload(merchantId, "Settings Shop")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        GET("/api/shops/" + id + "/processing-settings")
+        GET("/admin/shops/" + id + "/processing-settings")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.defaultCurrency").value("USD"))
-                .andExpect(jsonPath("$.data.captureMode").value("AUTO"))
-                .andExpect(jsonPath("$.data.retryAttempts").value(3));
+                .andExpect(jsonPath("$.data.acceptCardData").value(false))
+                .andExpect(jsonPath("$.data.terminalViaApi").value(false))
+                .andExpect(jsonPath("$.data.terminalAmountViaApi").value(false));
 
-        GET("/api/shops/" + id + "/checkout-settings")
+        GET("/admin/shops/" + id + "/checkout-settings")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.defaultLanguage").value("en"))
-                .andExpect(jsonPath("$.data.allowedPaymentMethods", hasItem("CARD")));
+                .andExpect(jsonPath("$.data.checkoutTimeoutMinutes").value(30))
+                .andExpect(jsonPath("$.data.checkoutThemeCode").value("default"));
     }
 
     @Test
     void createShop_withNonExistentMerchant_returnsNotFound() throws Exception {
-        POST("/api/shops", shopPayload("00000000-0000-0000-0000-000000000000", "Bad Shop"))
+        POST("/admin/shops", shopPayload("00000000-0000-0000-0000-000000000000", "Bad Shop"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.errorCode").value("MERCHANT_001"));
     }
@@ -63,13 +63,13 @@ class ShopControllerTest extends BaseIntegrationTest {
     @Test
     void listShops_filteredByMerchant_returnsCorrect() throws Exception {
         String m1 = createMerchant();
-        MvcResult r2 = POST("/api/merchants", merchantPayload("Merchant 2")).andReturn();
+        MvcResult r2 = POST("/admin/merchants", merchantPayload("Merchant 2")).andReturn();
         String m2 = objectMapper.readTree(r2.getResponse().getContentAsString()).path("data").path("id").asText();
 
-        POST("/api/shops", shopPayload(m1, "Shop M1"));
-        POST("/api/shops", shopPayload(m2, "Shop M2"));
+        POST("/admin/shops", shopPayload(m1, "Shop M1"));
+        POST("/admin/shops", shopPayload(m2, "Shop M2"));
 
-        GET("/api/shops?merchantId=" + m1)
+        GET("/admin/shops?merchantId=" + m1)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content", hasSize(1)))
                 .andExpect(jsonPath("$.data.content[0].name").value("Shop M1"));
@@ -78,11 +78,11 @@ class ShopControllerTest extends BaseIntegrationTest {
     @Test
     void getShopById_signingKeyIsMasked() throws Exception {
         String merchantId = createMerchant();
-        MvcResult create = POST("/api/shops", shopPayload(merchantId, "Masked Shop")).andReturn();
+        MvcResult create = POST("/admin/shops", shopPayload(merchantId, "Masked Shop")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        GET("/api/shops/" + id)
+        GET("/admin/shops/" + id)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.signingKeyPlaintext").doesNotExist())
                 .andExpect(jsonPath("$.data.signingKeyMasked", endsWith("****")));
@@ -91,36 +91,36 @@ class ShopControllerTest extends BaseIntegrationTest {
     @Test
     void updateShop_changesNameAndUrl() throws Exception {
         String merchantId = createMerchant();
-        MvcResult create = POST("/api/shops", shopPayload(merchantId, "Old Name")).andReturn();
+        MvcResult create = POST("/admin/shops", shopPayload(merchantId, "Old Name")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        PATCH("/api/shops/" + id, Map.of("name", "New Name", "url", "https://new.shop"))
+        PATCH("/admin/shops/" + id, Map.of("name", "New Name", "url", "https://new.shop"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("New Name"))
                 .andExpect(jsonPath("$.data.url").value("https://new.shop"));
     }
 
     @Test
-    void updateShopStatus_toDisabled_succeeds() throws Exception {
+    void updateShopStatus_toInactive_succeeds() throws Exception {
         String merchantId = createMerchant();
-        MvcResult create = POST("/api/shops", shopPayload(merchantId, "Status Shop")).andReturn();
+        MvcResult create = POST("/admin/shops", shopPayload(merchantId, "Status Shop")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        PATCH("/api/shops/" + id + "/status", Map.of("status", "DISABLED"))
+        PATCH("/admin/shops/" + id + "/status", Map.of("status", "INACTIVE"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.status").value("DISABLED"));
+                .andExpect(jsonPath("$.data.status").value("INACTIVE"));
     }
 
     @Test
     void regenerateSigningKey_returnsNewPlaintextKey() throws Exception {
         String merchantId = createMerchant();
-        MvcResult create = POST("/api/shops", shopPayload(merchantId, "Regen Shop")).andReturn();
+        MvcResult create = POST("/admin/shops", shopPayload(merchantId, "Regen Shop")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        MvcResult regen = POST("/api/shops/" + id + "/signing-key/regenerate", null).andReturn();
+        MvcResult regen = POST("/admin/shops/" + id + "/signing-key/regenerate", null).andReturn();
         String newPlaintext = objectMapper.readTree(regen.getResponse().getContentAsString())
                 .path("data").path("signingKeyPlaintext").asText();
 
@@ -131,39 +131,43 @@ class ShopControllerTest extends BaseIntegrationTest {
     @Test
     void updateProcessingSettings_persistsChanges() throws Exception {
         String merchantId = createMerchant();
-        MvcResult create = POST("/api/shops", shopPayload(merchantId, "Processing Shop")).andReturn();
+        MvcResult create = POST("/admin/shops", shopPayload(merchantId, "Processing Shop")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        PATCH("/api/shops/" + id + "/processing-settings", Map.of(
-                "defaultCurrency", "EUR",
-                "captureMode", "MANUAL",
-                "threeDsEnabled", true,
-                "retryEnabled", true,
-                "retryAttempts", 5
-        ))
+        PATCH("/admin/shops/" + id + "/processing-settings", Map.of(
+                "acceptCardData", false,
+                "terminalViaApi", true,
+                "terminalAmountViaApi", true
+        )).andExpect(status().isOk());
+
+        GET("/admin/shops/" + id + "/processing-settings")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.defaultCurrency").value("EUR"))
-                .andExpect(jsonPath("$.data.captureMode").value("MANUAL"))
-                .andExpect(jsonPath("$.data.threeDsEnabled").value(true))
-                .andExpect(jsonPath("$.data.retryAttempts").value(5));
+                .andExpect(jsonPath("$.data.acceptCardData").value(false))
+                .andExpect(jsonPath("$.data.terminalViaApi").value(true))
+                .andExpect(jsonPath("$.data.terminalAmountViaApi").value(true));
     }
 
     @Test
     void updateCheckoutSettings_persistsChanges() throws Exception {
         String merchantId = createMerchant();
-        MvcResult create = POST("/api/shops", shopPayload(merchantId, "Checkout Shop")).andReturn();
+        MvcResult create = POST("/admin/shops", shopPayload(merchantId, "Checkout Shop")).andReturn();
         String id = objectMapper.readTree(create.getResponse().getContentAsString())
                 .path("data").path("id").asText();
 
-        PATCH("/api/shops/" + id + "/checkout-settings", Map.of(
-                "allowedPaymentMethods", java.util.List.of("CARD", "BANK_TRANSFER"),
-                "defaultLanguage", "az",
-                "webhookUrl", "https://webhook.test/notify"
-        ))
+        PATCH("/admin/shops/" + id + "/checkout-settings", Map.of(
+                "showDeclineReason", true,
+                "checkoutTimeoutMinutes", 45,
+                "inProgressTimeoutSec", 120,
+                "cascadingConfirmationTimeoutSec", 20,
+                "resultPageRedirectTimeoutSec", 10,
+                "checkoutThemeCode", "dark"
+        )).andExpect(status().isOk());
+
+        GET("/admin/shops/" + id + "/checkout-settings")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.defaultLanguage").value("az"))
-                .andExpect(jsonPath("$.data.allowedPaymentMethods", hasItems("CARD", "BANK_TRANSFER")))
-                .andExpect(jsonPath("$.data.webhookUrl").value("https://webhook.test/notify"));
+                .andExpect(jsonPath("$.data.showDeclineReason").value(true))
+                .andExpect(jsonPath("$.data.checkoutTimeoutMinutes").value(45))
+                .andExpect(jsonPath("$.data.checkoutThemeCode").value("dark"));
     }
 }

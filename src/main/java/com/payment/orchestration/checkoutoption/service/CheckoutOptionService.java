@@ -11,6 +11,8 @@ import com.payment.orchestration.auditlog.service.AuditLogService;
 import com.payment.orchestration.common.exception.BusinessException;
 import com.payment.orchestration.common.exception.ErrorCode;
 import com.payment.orchestration.common.response.PageResponse;
+import com.payment.orchestration.connector.entity.ShopConnector;
+import com.payment.orchestration.connector.repository.ShopConnectorRepository;
 import com.payment.orchestration.shop.repository.ShopRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +28,7 @@ public class CheckoutOptionService {
 
     private final CheckoutOptionRepository checkoutOptionRepository;
     private final ShopRepository           shopRepository;
+    private final ShopConnectorRepository  shopConnectorRepository;
     private final AuditLogService          auditLogService;
 
     @Transactional
@@ -33,8 +36,16 @@ public class CheckoutOptionService {
         var shop = shopRepository.findById(request.getShopId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.SHOP_NOT_FOUND));
 
+        ShopConnector connector = null;
+        if (request.getConnectorId() != null) {
+            connector = shopConnectorRepository.findById(request.getConnectorId())
+                    .filter(c -> c.getShop().getId().equals(shop.getId()))
+                    .orElseThrow(() -> new BusinessException(ErrorCode.CONNECTOR_NOT_FOUND));
+        }
+
         CheckoutOption option = CheckoutOption.builder()
                 .shop(shop)
+                .connector(connector)
                 .name(request.getName())
                 .customName(request.getCustomName())
                 .paymentMethod(request.getPaymentMethod())

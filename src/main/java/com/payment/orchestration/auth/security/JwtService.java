@@ -2,6 +2,7 @@ package com.payment.orchestration.auth.security;
 
 import com.payment.orchestration.admin.entity.AdminUser;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -66,8 +67,13 @@ public class JwtService {
         return PURPOSE_ACCESS.equals(parseClaims(token).get(CLAIM_PURPOSE, String.class));
     }
 
+    /** False for a malformed, tampered or expired token, so callers can answer 401. */
     public boolean isTempToken(String token) {
-        return PURPOSE_2FA_PENDING.equals(parseClaims(token).get(CLAIM_PURPOSE, String.class));
+        try {
+            return PURPOSE_2FA_PENDING.equals(parseClaims(token).get(CLAIM_PURPOSE, String.class));
+        } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
     }
 
     public UUID extractUserId(String token) {

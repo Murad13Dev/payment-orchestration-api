@@ -45,11 +45,10 @@ public class CheckoutOptionResponse {
     private LocalDateTime       updatedAt;
 
     public static CheckoutOptionResponse from(CheckoutOption o, boolean includeFields) {
-        var be = o.getShop().getMerchant().getBusinessEntity();
         return CheckoutOptionResponse.builder()
                 .id(o.getId())
                 .shopId(o.getShop().getId())
-                .shopName(be.getName())
+                .shopName(o.getShop().getName())
                 .name(o.getName())
                 .customName(o.getCustomName())
                 .paymentMethod(o.getPaymentMethod())

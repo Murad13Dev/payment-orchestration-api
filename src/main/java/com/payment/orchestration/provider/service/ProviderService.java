@@ -2,6 +2,7 @@ package com.payment.orchestration.provider.service;
 
 import com.payment.orchestration.businessentity.entity.BusinessEntity;
 import com.payment.orchestration.businessentity.enums.BusinessEntityStatus;
+import com.payment.orchestration.businessentity.enums.EntityType;
 import com.payment.orchestration.businessentity.repository.BusinessEntityRepository;
 import com.payment.orchestration.common.dto.StatusUpdateRequest;
 import com.payment.orchestration.common.exception.BusinessException;
@@ -32,6 +33,7 @@ public class ProviderService {
     @Transactional
     public ProviderResponse create(CreateProviderRequest request) {
         BusinessEntity businessEntity = BusinessEntity.builder()
+                .entityType(EntityType.PROVIDER)
                 .name(request.getName())
                 .registrationFlow(request.getRegistrationFlow())
                 .registryName(request.getRegistryName())

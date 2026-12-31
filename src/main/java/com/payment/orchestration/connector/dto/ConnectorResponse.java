@@ -37,13 +37,12 @@ public class ConnectorResponse {
     private LocalDateTime   updatedAt;
 
     public static ConnectorResponse from(ShopConnector c, boolean includeFilters) {
-        var shopBe     = c.getShop().getMerchant().getBusinessEntity();
         var providerBe = c.getPspTerminal().getProvider().getBusinessEntity();
 
         return ConnectorResponse.builder()
                 .id(c.getId())
                 .shopId(c.getShop().getId())
-                .shopName(shopBe.getName())
+                .shopName(c.getShop().getName())
                 .pspTerminalId(c.getPspTerminal().getId())
                 .pspTerminalName(c.getPspTerminal().getName())
                 .providerName(providerBe.getName())

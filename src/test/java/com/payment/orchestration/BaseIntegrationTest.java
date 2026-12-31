@@ -19,24 +19,26 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
 @ActiveProfiles("test")
 public abstract class BaseIntegrationTest {
 
-    // ── Shared containers (started once, reused across all subclasses) ────────
-    @Container
+    // ── Shared containers ─────────────────────────────────────────────────────
+    // Started once per JVM and never stopped by JUnit: Spring caches the context across
+    // test classes, so the containers must outlive each class. Ryuk removes them at exit.
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
-    @Container
     @SuppressWarnings("resource")
     static final GenericContainer<?> REDIS = new GenericContainer<>("redis:7-alpine")
             .withExposedPorts(6379);
+
+    static {
+        POSTGRES.start();
+        REDIS.start();
+    }
 
     @DynamicPropertySource
     static void redisProperties(DynamicPropertyRegistry registry) {
@@ -120,6 +122,7 @@ public abstract class BaseIntegrationTest {
     protected java.util.Map<String, Object> merchantPayload(String name) {
         return java.util.Map.of(
                 "name", name, "country", "US",
+                "registrationFlow", "CORPORATE", "registryName", name + " Ltd",
                 "contactEmail", name.toLowerCase().replace(" ", "") + "@test.com"
         );
     }
@@ -127,6 +130,7 @@ public abstract class BaseIntegrationTest {
     protected java.util.Map<String, Object> providerPayload(String name) {
         return java.util.Map.of(
                 "name", name, "country", "US",
+                "registrationFlow", "CORPORATE", "registryName", name + " Ltd",
                 "contactEmail", name.toLowerCase().replace(" ", "") + "@test.com"
         );
     }

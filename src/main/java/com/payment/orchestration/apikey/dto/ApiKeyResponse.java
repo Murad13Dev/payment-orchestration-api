@@ -34,11 +34,10 @@ public class ApiKeyResponse {
     private LocalDateTime updatedAt;
 
     public static ApiKeyResponse from(ShopApiKey key, String secretPlaintext) {
-        var be = key.getShop().getMerchant().getBusinessEntity();
         return ApiKeyResponse.builder()
                 .id(key.getId())
                 .shopId(key.getShop().getId())
-                .shopName(be.getName())
+                .shopName(key.getShop().getName())
                 .name(key.getName())
                 .publicKey(key.getPublicKey())
                 .secretKeyMasked("************" + (key.getKeySuffix() != null ? key.getKeySuffix() : ""))

@@ -2,6 +2,7 @@ package com.payment.orchestration.merchant.service;
 
 import com.payment.orchestration.businessentity.entity.BusinessEntity;
 import com.payment.orchestration.businessentity.enums.BusinessEntityStatus;
+import com.payment.orchestration.businessentity.enums.EntityType;
 import com.payment.orchestration.businessentity.repository.BusinessEntityRepository;
 import com.payment.orchestration.common.dto.StatusUpdateRequest;
 import com.payment.orchestration.common.exception.BusinessException;
@@ -32,6 +33,7 @@ public class MerchantService {
     @Transactional
     public MerchantResponse create(CreateMerchantRequest request) {
         BusinessEntity businessEntity = BusinessEntity.builder()
+                .entityType(EntityType.MERCHANT)
                 .name(request.getName())
                 .registrationFlow(request.getRegistrationFlow())
                 .registryName(request.getRegistryName())
